@@ -19,6 +19,8 @@
 .modal-card {
   width: 100%;
   max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -326,4 +328,69 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.api-tokens-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--divider);
+}
+
+.api-tokens-hint {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.api-tokens-url {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--brand-secondary);
+  cursor: pointer;
+  font-size: inherit;
+  word-break: break-all;
+  text-align: left;
+}
+
+.api-tokens-url:hover {
+  text-decoration: underline;
+}
+
+.api-token-secret {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+}
+
+.api-token-secret p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.api-token-secret code {
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.api-token-secret .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+}
+
+.api-tokens-empty {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
 }

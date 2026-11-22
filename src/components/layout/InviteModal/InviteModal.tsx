@@ -1,10 +1,14 @@
+import { ChevronDown, PlusCircle, X, UserPlus, Trash2, Info } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
+
+import type { WorkspaceMember } from "../../../types/Auth";
+
 import { authApi } from "../../../api/auth";
 import { useAuthStore } from "../../../stores/authStore";
-import type { WorkspaceMember } from "../../../types/Auth";
-import { ChevronDown, PlusCircle, X, UserPlus, Trash2, Info } from "lucide-react";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import { ApiTokensSection } from "./ApiTokensSection";
+
 import "./InviteModal.css";
 
 interface InviteModalProps {
@@ -53,12 +57,13 @@ export const InviteModal: React.FC<InviteModalProps> = ({
     try {
       const data = await authApi.getWorkspaceMembers(workspaceId);
       setMembers(data);
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao carregar membros");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Erro ao carregar membros");
       setMembers([]);
     }
   };
 
+  /* eslint-disable react-hooks/set-state-in-effect -- reset de formulário ao abrir */
   useEffect(() => {
     if (isOpen) {
       if (initialTab) {
@@ -73,6 +78,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
       loadMembers(initialTargetId);
     }
   }, [isOpen, initialTab, activeWorkspaceId, workspaces]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleSelectWorkspace = (wsId: number) => {
     setSelectedWsId(wsId);
@@ -98,8 +104,8 @@ export const InviteModal: React.FC<InviteModalProps> = ({
       toast.success(`Convite enviado para ${email}!`);
       setEmail("");
       setShowInviteInput(false);
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao enviar convite");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Erro ao enviar convite");
     } finally {
       setIsSubmitting(false);
     }
@@ -125,8 +131,8 @@ export const InviteModal: React.FC<InviteModalProps> = ({
       setActiveTab("info");
       setShowInviteInput(false);
       await loadMembers(newWs.id);
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao criar espaço");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Erro ao criar espaço");
     } finally {
       setIsSubmitting(false);
     }
@@ -149,8 +155,8 @@ export const InviteModal: React.FC<InviteModalProps> = ({
       const updated = await authApi.updateWorkspace(selectedWsId, renameWsName.trim());
       updateWorkspaceInStore(updated);
       toast.success(`Espaço renomeado para "${updated.name}" com sucesso!`);
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao renomear espaço");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Erro ao renomear espaço");
     } finally {
       setIsSubmitting(false);
     }
@@ -165,8 +171,8 @@ export const InviteModal: React.FC<InviteModalProps> = ({
       toast.success(`${memberToRemove.name} foi removido do espaço.`);
       setMemberToRemove(null);
       await loadMembers(selectedWsId);
-    } catch (error: any) {
-      toast.error(error.message || "Erro ao remover membro");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Erro ao remover membro");
     } finally {
       setRemovingUserId(null);
     }
@@ -311,6 +317,8 @@ export const InviteModal: React.FC<InviteModalProps> = ({
                 ))}
               </ul>
             </div>
+
+            <ApiTokensSection workspaceId={selectedWsId} />
 
             <div className="modal-footer">
               <button type="button" onClick={onClose} className="btn-secondary">
