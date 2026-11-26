@@ -3,16 +3,19 @@ import { useEffect, useState } from "react";
 import type { CreateRecurringTransactionInput, RecurringTransaction } from "../../../types";
 
 import { getCategories } from "../../../api/categories";
+import { getPaymentMethods } from "../../../api/paymentMethods";
+import { getWallets } from "../../../api/wallets";
 import { createRecurringTransaction, updateRecurringTransaction } from "../../../api/recurringTransactions";
 import {
   createRecurringTransactionSchema,
   updateRecurringTransactionSchema,
 } from "../../../types";
-import { toDateInputValue, todayLocal } from "../../../utils/formatters";
+import { todayLocal } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
-import DateInput from "../../ui/DateInput/DateInput";
+import MonthField from "../../ui/MonthField/MonthField";
 import SelectField from "../../ui/SelectField/SelectField";
+import MemberField from "../MemberField/MemberField";
 
 interface RecurringTransactionFormProps {
   initial?: RecurringTransaction;
@@ -26,14 +29,20 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
   const [type, setType] = useState<"income" | "expense">(initial?.type || "expense");
   const [name, setName] = useState(initial?.name || "");
   const [amount, setAmount] = useState(initial?.amount ?? 0);
-  const [startDate, setStartDate] = useState(
-    initial?.startDate ? toDateInputValue(initial.startDate) : todayLocal()
+  const [startMonth, setStartMonth] = useState(
+    initial?.startDate?.slice(0, 7) || todayLocal().slice(0, 7)
   );
-  const [dueDate, setDueDate] = useState(
-    initial?.dueDate ? toDateInputValue(initial.dueDate) : todayLocal()
-  );
+  const [dueDay, setDueDay] = useState(() => {
+    const match = initial?.dueDate?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return match ? String(parseInt(match[3], 10)) : "";
+  });
   const [categoryId, setCategoryId] = useState<number | "">(initial?.categoryId || "");
+  const [paymentMethodId, setPaymentMethodId] = useState<number | "">(initial?.paymentMethodId || "");
+  const [walletId, setWalletId] = useState<number | "">(initial?.walletId || "");
+  const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string }[]>([]);
+  const [wallets, setWallets] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -44,6 +53,18 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
         setCategories(categories);
       } catch (err) {
         toastApiError(err, "Erro ao carregar categorias");
+      }
+      try {
+        const { paymentMethods } = await getPaymentMethods();
+        setPaymentMethods(paymentMethods);
+      } catch (err) {
+        toastApiError(err, "Erro ao carregar métodos de pagamento");
+      }
+      try {
+        const { wallets } = await getWallets();
+        setWallets(wallets);
+      } catch (err) {
+        toastApiError(err, "Erro ao carregar carteiras");
       }
     };
     loadCategories();
@@ -62,13 +83,22 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
     e.preventDefault();
     setFieldErrors({});
 
+    const day = Number(dueDay);
+    if (!Number.isInteger(day) || day < 1 || day > 31) {
+      setFieldErrors({ dueDate: "Informe um dia entre 1 e 31" });
+      return;
+    }
+
     const formData = {
       type,
       name: name.trim(),
       amount,
-      startDate: startDate || null,
-      dueDate: dueDate || null,
+      startDate: startMonth ? `${startMonth}-01` : null,
+      dueDate: `2000-01-${String(day).padStart(2, "0")}`,
       categoryId: type === "expense" && categoryId !== "" ? categoryId : null,
+      paymentMethodId: type === "expense" && paymentMethodId !== "" ? paymentMethodId : null,
+      walletId: type === "income" && walletId !== "" ? walletId : null,
+      memberId: memberId === "" ? undefined : memberId,
     };
 
     const schema = isEdit ? updateRecurringTransactionSchema : createRecurringTransactionSchema;
@@ -79,6 +109,9 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
           startDate: formData.startDate,
           dueDate: formData.dueDate,
           categoryId: formData.categoryId,
+          paymentMethodId: formData.paymentMethodId,
+          walletId: formData.walletId,
+          memberId: memberId === "" ? undefined : memberId,
         }
       : formData;
 
@@ -151,6 +184,17 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
         {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
       </div>
 
+      <MemberField
+        id="recurring-member"
+        value={memberId}
+        onChange={(value) => {
+          setMemberId(value);
+          clearFieldError("memberId");
+        }}
+        error={fieldErrors.memberId}
+        defaultToCurrentUser={!isEdit}
+      />
+
       <div className="form-field">
         <label htmlFor="recurring-amount" className="required">Valor</label>
         <CurrencyInput
@@ -167,12 +211,12 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
       </div>
 
       <div className="form-field">
-        <label htmlFor="recurring-start" className="required">Data de início</label>
-        <DateInput
+        <label htmlFor="recurring-start-month" className="required">A partir de</label>
+        <MonthField
           id="recurring-start"
-          value={startDate}
+          value={startMonth}
           onChange={(value) => {
-            setStartDate(value);
+            setStartMonth(value);
             clearFieldError("startDate");
           }}
           aria-invalid={!!fieldErrors.startDate}
@@ -181,15 +225,19 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
       </div>
 
       <div className="form-field">
-        <label htmlFor="recurring-due" className="required">Data de vencimento</label>
-        <DateInput
+        <label htmlFor="recurring-due" className="required">Vence todo dia</label>
+        <input
           id="recurring-due"
-          value={dueDate}
-          onChange={(value) => {
-            setDueDate(value);
+          type="number"
+          min={1}
+          max={31}
+          value={dueDay}
+          onChange={(e) => {
+            setDueDay(e.target.value);
             clearFieldError("dueDate");
           }}
           aria-invalid={!!fieldErrors.dueDate}
+          aria-required="true"
         />
         {fieldErrors.dueDate && <span className="field-error">{fieldErrors.dueDate}</span>}
       </div>
@@ -214,6 +262,41 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
             ))}
           </SelectField>
           {fieldErrors.categoryId && <span className="field-error">{fieldErrors.categoryId}</span>}
+        </div>
+      )}
+
+      {type === "income" ? (
+        <div className="form-field">
+          <label htmlFor="recurring-wallet">Carteira</label>
+          <SelectField
+            id="recurring-wallet"
+            value={walletId}
+            onChange={(e) => setWalletId(e.target.value === "" ? "" : Number(e.target.value))}
+          >
+            <option value="">Nenhuma</option>
+            {wallets.map((wallet) => (
+              <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
+            ))}
+          </SelectField>
+        </div>
+      ) : (
+        <div className="form-field">
+          <label htmlFor="recurring-method">Método de pagamento</label>
+          <SelectField
+            id="recurring-method"
+            value={paymentMethodId}
+            onChange={(e) => {
+              setPaymentMethodId(e.target.value === "" ? "" : Number(e.target.value));
+              clearFieldError("paymentMethodId");
+            }}
+          >
+            <option value="">Nenhum</option>
+            {paymentMethods.map((method) => (
+              <option key={method.id} value={method.id}>
+                {method.name}{method.walletName ? ` · ${method.walletName}` : ""}
+              </option>
+            ))}
+          </SelectField>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { ArrowDownCircle, LayoutDashboard, Receipt, Repeat, Tag, Wallet } from "lucide-react";
+import { ArrowDownCircle, CreditCard, LayoutDashboard, Receipt, Repeat, Tag, Wallet } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import "./NavigationBar.css";
@@ -26,6 +26,9 @@ function NavigationBar() {
             </NavLink>
             <NavLink to="/wallets" className={getLinkClass}>
                 <Wallet size={16} /> Carteiras
+            </NavLink>
+            <NavLink to="/payment-methods" className={getLinkClass}>
+                <CreditCard size={16} /> Métodos
             </NavLink>
         </nav>
     );

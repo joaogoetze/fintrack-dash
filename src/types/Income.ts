@@ -7,34 +7,44 @@ const incomeSchema = z.object({
   date: z.string().date("Data inválida").nullable(),
   walletId: z.number().nullable(),
   walletName: z.string().optional().nullable(),
+  paymentMethodId: z.number().nullable().optional(),
+  paymentMethodName: z.string().optional().nullable(),
   recurringTransactionId: z.number().nullable(),
+  memberId: z.number().nullable().optional(),
   dueDate: z.string().date("Data de vencimento inválida").nullable(),
   paid: z.boolean(),
   deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const createIncomeSchema = incomeSchema
-  .omit({ id: true, deletedAt: true, walletName: true })
+  .omit({ id: true, deletedAt: true, walletName: true, paymentMethodName: true })
   .partial({
     date: true,
     walletId: true,
     recurringTransactionId: true,
     dueDate: true,
     paid: true,
+  })
+  .extend({
+    memberId: z.number("Selecione um membro"),
   });
 
 export type CreateIncomeInput = z.infer<typeof createIncomeSchema>;
 
 export const updateIncomeSchema = incomeSchema
-  .omit({ deletedAt: true, walletName: true })
+  .omit({ deletedAt: true, walletName: true, paymentMethodName: true })
   .partial({
     name: true,
     amount: true,
     date: true,
     dueDate: true,
     walletId: true,
+    paymentMethodId: true,
     recurringTransactionId: true,
     paid: true,
+  })
+  .extend({
+    memberId: z.number("Selecione um membro"),
   });
 
 export type UpdateIncomeInput = z.infer<typeof updateIncomeSchema>;

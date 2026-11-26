@@ -14,9 +14,11 @@ export interface Workspace {
 }
 
 export interface WorkspaceMember {
+  id: number;
   userId: number;
   name: string;
   email: string;
+  avatarUrl?: string | null;
   role: 'owner' | 'member';
 }
 

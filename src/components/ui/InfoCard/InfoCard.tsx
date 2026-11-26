@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import "./InfoCard.css";
 
 interface InfoCardProps {
@@ -12,6 +14,7 @@ interface InfoCardProps {
   secondaryLabel?: string;
   secondaryValue?: number;
   type?: "income" | "expense" | "balance";
+  to?: string;
 }
 
 export default function InfoCard({
@@ -26,6 +29,7 @@ export default function InfoCard({
   secondaryLabel,
   secondaryValue,
   type = "balance",
+  to,
 }: InfoCardProps) {
   const formatCurrency = (val: number): string =>
     new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(val);
@@ -36,7 +40,7 @@ export default function InfoCard({
       ? Math.min(100, Math.max(0, Math.round(((paidValue || 0) / value) * 100)))
       : 0;
 
-  return (
+  const body = (
     <div className={`info-card info-card-${type}`}>
       <div className="info-card-header">
         <span className="info-card-label">{label}</span>
@@ -90,5 +94,12 @@ export default function InfoCard({
         </div>
       )}
     </div>
+  );
+
+  if (!to) return body;
+  return (
+    <Link to={to} className="info-card-link">
+      {body}
+    </Link>
   );
 }

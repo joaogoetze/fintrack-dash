@@ -7,9 +7,11 @@ interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmText?: string;
+  secondaryText?: string;
   cancelText?: string;
   danger?: boolean;
   onConfirm: () => void;
+  onSecondary?: () => void;
   onClose: () => void;
 }
 
@@ -18,9 +20,11 @@ function ConfirmDialog({
   title,
   message,
   confirmText = "Confirmar",
+  secondaryText,
   cancelText = "Cancelar",
   danger = true,
   onConfirm,
+  onSecondary,
   onClose,
 }: ConfirmDialogProps) {
   return (
@@ -38,6 +42,11 @@ function ConfirmDialog({
           >
             {confirmText}
           </button>
+          {secondaryText && onSecondary && (
+            <button type="button" className="btn-danger" onClick={onSecondary}>
+              {secondaryText}
+            </button>
+          )}
         </div>
       </div>
     </DynamicModal>

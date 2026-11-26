@@ -8,7 +8,8 @@ import { getDueStatus } from "../../../utils/dueStatus";
 import { formatCurrency, formatDate } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
-import PaymentModal from "../../ui/PaymentModal/PaymentModal";
+import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
+import PaymentModal, { type PaymentConfirm } from "../../ui/PaymentModal/PaymentModal";
 import StatusChip from "../../ui/StatusChip/StatusChip";
 
 import "./IncomeItem.css";
@@ -25,7 +26,7 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const handlePaidChange = async (newPaid: boolean) => {
-    if (newPaid && !income.walletId) {
+    if (newPaid) {
       setIsWalletModalOpen(true);
       return;
     }
@@ -35,7 +36,7 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
       await updateIncomePaid(
         income.id,
         newPaid,
-        income.walletId ?? undefined,
+        income.walletId,
         Number(income.amount),
         newPaid ? income.date : undefined
       );
@@ -47,10 +48,10 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
     }
   };
 
-  const handleWalletConfirm = async (walletId: number, date?: string | null) => {
+  const handleWalletConfirm = async (payload: PaymentConfirm) => {
     setLoading(true);
     try {
-      await updateIncomePaid(income.id, true, walletId, Number(income.amount), date);
+      await updateIncomePaid(income.id, true, payload.walletId, Number(income.amount), payload.date);
       onUpdate?.();
     } catch (err) {
       toastApiError(err, "Erro ao marcar como pago");
@@ -83,6 +84,7 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
       <div className={`income-item-row ${!income.paid ? "" : "unpaid"}`}>
         <div className="item-cell item-name-cell">
           <ArrowUpRight size={18} className="income-icon" />
+          <MemberAvatar memberId={income.memberId} />
           <span className="item-name">{income.name}</span>
         </div>
         <div className="item-cell item-value-cell">
@@ -137,8 +139,9 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
         isOpen={isWalletModalOpen}
         onClose={() => setIsWalletModalOpen(false)}
         onConfirm={handleWalletConfirm}
+        mode="receive"
         initialWalletId={income.walletId}
-        initialDate={income.date}
+        initialDate={income.date || income.dueDate}
       />
 
       <ConfirmDialog

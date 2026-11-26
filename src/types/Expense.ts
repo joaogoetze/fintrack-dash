@@ -7,16 +7,26 @@ const expenseSchema = z.object({
   date: z.string().date("Data inválida").nullable(),
   walletId: z.number().nullable(),
   walletName: z.string().optional().nullable(),
+  paymentMethodId: z.number().nullable().optional(),
+  paymentMethodName: z.string().optional().nullable(),
+  paymentMethodKind: z.enum(["immediate", "invoice", "investment"]).nullable().optional(),
+  destinationWalletId: z.number().nullable().optional(),
+  destinationWalletName: z.string().nullable().optional(),
+  purchasedAt: z.string().date().nullable().optional(),
+  installmentGroupId: z.number().nullable().optional(),
+  installmentIndex: z.number().nullable().optional(),
+  installmentCount: z.number().nullable().optional(),
   categoryId: z.number().nullable().optional(),
   categoryName: z.string().optional().nullable(),
   recurringTransactionId: z.number().nullable(),
+  memberId: z.number().nullable().optional(),
   dueDate: z.string().date("Data de vencimento inválida").nullable(),
   paid: z.boolean(),
   deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const createExpenseSchema = expenseSchema
-  .omit({ id: true, deletedAt: true, walletName: true, categoryName: true })
+  .omit({ id: true, deletedAt: true, walletName: true, categoryName: true, paymentMethodName: true })
   .partial({
     date: true,
     walletId: true,
@@ -24,12 +34,16 @@ export const createExpenseSchema = expenseSchema
     recurringTransactionId: true,
     dueDate: true,
     paid: true,
+    memberId: true,
+  })
+  .extend({
+    memberId: z.number("Selecione um membro"),
   });
 
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 
 export const updateExpenseSchema = expenseSchema
-  .omit({ deletedAt: true, walletName: true, categoryName: true })
+  .omit({ deletedAt: true, walletName: true, categoryName: true, paymentMethodName: true })
   .partial({
     name: true,
     amount: true,
@@ -39,15 +53,22 @@ export const updateExpenseSchema = expenseSchema
     categoryId: true,
     recurringTransactionId: true,
     paid: true,
+  })
+  .extend({
+    memberId: z.number("Selecione um membro"),
   });
 
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;
 
 export const updateExpensePaidStatusSchema = z.object({
   paid: z.boolean(),
-  walletId: z.number().nullable().optional(),
+  paymentMethodId: z.number().nullable().optional(),
   amount: z.coerce.number().optional(),
   date: z.string().date().nullable().optional(),
+  settleInvoice: z.boolean().optional(),
+  sourceWalletId: z.number().optional(),
+  destinationWalletId: z.number().optional(),
+  categoryId: z.number().nullable().optional(),
 });
 
 export type UpdateExpensePaidStatusInput = z.infer<typeof updateExpensePaidStatusSchema>;

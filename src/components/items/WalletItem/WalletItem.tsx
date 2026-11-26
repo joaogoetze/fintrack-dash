@@ -7,6 +7,7 @@ import { deleteWallet } from "../../../api/wallets";
 import { formatCurrency } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 
 import "./WalletItem.css";
 
@@ -37,6 +38,7 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
           <div className="wallet-icon">
             <WalletIcon size={20} />
           </div>
+          <MemberAvatar memberId={wallet.memberId} />
           <span className="wallet-card-name">{wallet.name}</span>
         </div>
         <div className="item-actions">

@@ -4,9 +4,10 @@ import { useState } from "react";
 import type { RecurringTransaction } from "../../../types";
 
 import { deleteRecurringTransaction } from "../../../api/recurringTransactions";
-import { formatCurrency, formatDate } from "../../../utils/formatters";
+import { formatCurrency, formatDate, formatMonth } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 
 import "./RecurringTransactionItem.css";
 
@@ -34,7 +35,7 @@ export default function RecurringTransactionItem({
       return `Vence em ${formatDate(transaction.dueDate)}`;
     }
     if (transaction.startDate) {
-      return `Iniciado em ${formatDate(transaction.startDate)}`;
+      return `A partir de ${formatMonth(transaction.startDate)}`;
     }
     return "Mensal";
   };
@@ -59,6 +60,7 @@ export default function RecurringTransactionItem({
 
           <div className="recurring-item-content">
             <div className="recurring-title-row">
+              <MemberAvatar memberId={transaction.memberId} />
               <span className="recurring-item-name">{transaction.name}</span>
               <span className={`recurring-type-badge ${isIncome ? "badge-income" : "badge-expense"}`}>
                 {isIncome ? "Receita" : "Despesa"}
@@ -74,9 +76,14 @@ export default function RecurringTransactionItem({
               <span className="recurring-recurrence">
                 <Calendar size={13} /> {getRecurrenceLabel()}
               </span>
+              {(isIncome ? transaction.walletName : transaction.paymentMethodName) && (
+                <span className="recurring-start-date">
+                  {isIncome ? transaction.walletName : transaction.paymentMethodName}
+                </span>
+              )}
               {transaction.startDate && (
                 <span className="recurring-start-date">
-                  Desde: {formatDate(transaction.startDate)}
+                  A partir de {formatMonth(transaction.startDate)}
                 </span>
               )}
             </div>

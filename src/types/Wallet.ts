@@ -5,6 +5,7 @@ const walletSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório"),
   balance: z.coerce.number(),
   deletedAt: z.coerce.date().nullable().optional(),
+  memberId: z.number().nullable().optional(),
 });
 
 const walletsResponseSchema = z.object({
@@ -14,11 +15,15 @@ const walletsResponseSchema = z.object({
 
 export type WalletsResponse = z.infer<typeof walletsResponseSchema>
 
-export const createWalletSchema = walletSchema.omit({ id: true, deletedAt: true });
+export const createWalletSchema = walletSchema
+  .omit({ id: true, deletedAt: true })
+  .extend({ memberId: z.number("Selecione um membro") });
 
 export type CreateWalletInput = z.infer<typeof createWalletSchema>;
 
-export const updateWalletSchema = walletSchema.omit({ id: true, deletedAt: true });
+export const updateWalletSchema = walletSchema
+  .omit({ id: true, deletedAt: true })
+  .extend({ memberId: z.number("Selecione um membro") });
 
 export type UpdateWalletInput = z.infer<typeof updateWalletSchema>;
 

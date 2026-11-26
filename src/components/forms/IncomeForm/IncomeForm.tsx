@@ -10,6 +10,7 @@ import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
+import MemberField from "../MemberField/MemberField";
 
 import "./IncomeForm.css";
 
@@ -28,12 +29,13 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
   const [paid, setPaid] = useState(initial?.paid ?? false);
   const id = initial?.id || null;
   const [walletId, setWalletId] = useState<number | "">(initial?.walletId || "");
-  const [wallets, setWallets] = useState<{ id: number; name: string; balance: number }[]>([]);
+  const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
+  const [wallets, setWallets] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const loadWallets = async () => {
+    const loadMethods = async () => {
       try {
         const { wallets } = await getWallets();
         setWallets(wallets);
@@ -41,7 +43,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         toastApiError(err, "Erro ao carregar carteiras");
       }
     };
-    loadWallets();
+    loadMethods();
   }, []);
 
   const clearFieldError = (field: string) => {
@@ -58,7 +60,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
     setFieldErrors({});
 
     if ((date || paid) && !walletId) {
-      setFieldErrors({ walletId: "Carteira é obrigatória para receitas marcadas como recebidas" });
+      setFieldErrors({ walletId: "Carteira é obrigatória para receitas recebidas" });
       return;
     }
 
@@ -68,8 +70,10 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
       amount,
       date: date ? date : null,
       walletId: walletId === "" ? null : walletId,
+      paymentMethodId: null,
       recurringTransactionId: initial?.recurringTransactionId ?? null,
       paid: Boolean(date) || paid,
+      memberId: memberId === "" ? undefined : memberId,
     };
 
     const schema = isEdit ? updateIncomeSchema : createIncomeSchema;
@@ -122,6 +126,17 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
       </div>
 
+      <MemberField
+        id="income-member"
+        value={memberId}
+        onChange={(value) => {
+          setMemberId(value);
+          clearFieldError("memberId");
+        }}
+        error={fieldErrors.memberId}
+        defaultToCurrentUser={!isEdit}
+      />
+
       <div className="form-field">
         <label htmlFor="income-value" className="required">Valor</label>
         <CurrencyInput
@@ -171,10 +186,8 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
           aria-required={Boolean(date || paid)}
         >
           <option value="">Selecione uma carteira</option>
-          {wallets.map(wallet => (
-            <option key={wallet.id} value={wallet.id}>
-              {wallet.name}
-            </option>
+          {wallets.map((wallet) => (
+            <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
           ))}
         </SelectField>
         {fieldErrors.walletId && <span className="field-error">{fieldErrors.walletId}</span>}

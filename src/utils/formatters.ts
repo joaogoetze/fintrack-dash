@@ -33,6 +33,20 @@ export function parseDigitsToCents(raw: string): number {
   return Number(digits || "0");
 }
 
+const MONTHS = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+
+export function formatMonth(date: string | null): string | null {
+  if (!date) return null;
+  const match = date.match(/^(\d{4})-(\d{2})/);
+  if (!match) return null;
+  const month = MONTHS[Number(match[2]) - 1];
+  if (!month) return null;
+  return `${month} de ${match[1]}`;
+}
+
 export function formatDate(date: string | null): string | null {
   if (!date) return null;
   const match = date.match(/^(\d{4})-(\d{2})-(\d{2})/);

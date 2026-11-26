@@ -1,0 +1,81 @@
+import { CreditCard, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+
+import type { PaymentMethod } from "../../../types";
+
+import { deletePaymentMethod } from "../../../api/paymentMethods";
+import { toastApiError } from "../../../utils/toast";
+import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
+
+import "./PaymentMethodItem.css";
+
+interface PaymentMethodItemProps {
+  method: PaymentMethod;
+  onUpdate?: () => void;
+  onEdit?: (method: PaymentMethod) => void;
+}
+
+function PaymentMethodItem({ method, onUpdate, onEdit }: PaymentMethodItemProps) {
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  const handleDelete = async () => {
+    try {
+      await deletePaymentMethod(method.id);
+      setIsDeleteModalOpen(false);
+      onUpdate?.();
+    } catch (err) {
+      toastApiError(err, "Erro ao excluir método de pagamento");
+    }
+  };
+
+  return (
+    <>
+      <div className="payment-method-card">
+        <div className="payment-method-main">
+          <div className="payment-method-icon">
+            <CreditCard size={20} />
+          </div>
+          <MemberAvatar memberId={method.walletMemberId} />
+          <div>
+            <div className="payment-method-name">
+              {method.name}
+              {method.kind === "invoice" && <span className="payment-method-wallet"> · Fatura</span>}
+              {method.kind === "investment" && <span className="payment-method-wallet"> · Investimento</span>}
+            </div>
+            <div className="payment-method-wallet">{method.walletName}</div>
+          </div>
+        </div>
+        <div className="item-actions">
+          <button
+            type="button"
+            className="item-edit-btn"
+            onClick={() => onEdit?.(method)}
+            title="Editar"
+          >
+            <Pencil size={18} />
+          </button>
+          <button
+            type="button"
+            className="item-delete-btn"
+            onClick={() => setIsDeleteModalOpen(true)}
+            title="Excluir"
+          >
+            <Trash2 size={18} />
+          </button>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        isOpen={isDeleteModalOpen}
+        title="Excluir método de pagamento"
+        message={`Deseja excluir o método "${method.name}"? Os lançamentos que já usaram este método permanecem.`}
+        confirmText="Excluir"
+        onConfirm={handleDelete}
+        onClose={() => setIsDeleteModalOpen(false)}
+      />
+    </>
+  );
+}
+
+export default PaymentMethodItem;

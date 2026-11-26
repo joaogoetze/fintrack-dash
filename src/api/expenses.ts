@@ -29,15 +29,44 @@ export function createExpense(data: CreateExpenseInput): Promise<Expense> {
     return api.post("/expenses", data, createExpenseSchema, expenseSchema);
 }
 
-export function updateExpensePaid(id: number, paid: boolean, walletId?: number, amount?: number, date?: string | null): Promise<Expense> {
-    const data: UpdateExpensePaidStatusInput = { paid, walletId, amount, date };
+export function updateExpensePaid(
+    id: number,
+    paid: boolean,
+    paymentMethodId?: number,
+    amount?: number,
+    date?: string | null,
+    settleInvoice?: boolean,
+    sourceWalletId?: number,
+    destinationWalletId?: number,
+    categoryId?: number | null,
+): Promise<Expense> {
+    const data: UpdateExpensePaidStatusInput = {
+        paid,
+        paymentMethodId,
+        amount,
+        date,
+        settleInvoice,
+        sourceWalletId,
+        destinationWalletId,
+        categoryId,
+    };
     return api.put(`/expenses/${id}/paid`, data, updateExpensePaidStatusSchema, expenseSchema);
+}
+
+const invoiceCycleSchema = z.object({
+  count: z.number(),
+  total: z.coerce.number(),
+});
+
+export function getInvoiceCycle(id: number): Promise<{ count: number; total: number }> {
+    return api.get(`/expenses/${id}/invoice-cycle`, invoiceCycleSchema);
 }
 
 export function updateExpense(id: number, data: UpdateExpenseInput): Promise<Expense> {
     return api.put(`/expenses/${id}`, data, updateExpenseSchema, expenseSchema);
 }
 
-export function deleteExpense(id: number): Promise<void> {
-    return api.delete(`/expenses/${id}`);
+export function deleteExpense(id: number, scope?: "unpaid"): Promise<void> {
+    const query = scope === "unpaid" ? "?scope=unpaid" : "";
+    return api.delete(`/expenses/${id}${query}`);
 }

@@ -8,7 +8,8 @@ import { getDueStatus } from "../../../utils/dueStatus";
 import { formatDate, formatCurrency } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
-import PaymentModal from "../../ui/PaymentModal/PaymentModal";
+import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
+import PaymentModal, { type PaymentConfirm } from "../../ui/PaymentModal/PaymentModal";
 import StatusChip from "../../ui/StatusChip/StatusChip";
 
 import "./ExpenseItem.css";
@@ -25,8 +26,10 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
+  const isInvoice = expense.paymentMethodKind === "invoice";
+
   const handlePaidChange = async (newPaid: boolean) => {
-    if (newPaid && !expense.walletId) {
+    if (newPaid) {
       setIsWalletModalOpen(true);
       return;
     }
@@ -36,7 +39,7 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
       await updateExpensePaid(
         expense.id,
         newPaid,
-        expense.walletId ?? undefined,
+        expense.paymentMethodId ?? undefined,
         Number(expense.amount),
         newPaid ? expense.date : undefined
       );
@@ -48,10 +51,20 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
     }
   };
 
-  const handleWalletConfirm = async (walletId: number, date?: string | null) => {
+  const handleWalletConfirm = async (payload: PaymentConfirm) => {
     setLoading(true);
     try {
-      await updateExpensePaid(expense.id, true, walletId, Number(expense.amount), date);
+      await updateExpensePaid(
+        expense.id,
+        true,
+        payload.paymentMethodId,
+        Number(expense.amount),
+        payload.date,
+        payload.settleInvoice,
+        payload.sourceWalletId,
+        payload.destinationWalletId,
+        payload.categoryId,
+      );
       onUpdate?.();
     } catch (err) {
       toastApiError(err, "Erro ao marcar como pago");
@@ -60,10 +73,10 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
     }
   };
 
-  const handleDelete = async () => {
+  const handleDelete = async (scope?: "unpaid") => {
     setLoading(true);
     try {
-      await deleteExpense(expense.id);
+      await deleteExpense(expense.id, scope);
       setIsDeleteModalOpen(false);
       onUpdate?.();
     } catch (err) {
@@ -72,6 +85,8 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
       setLoading(false);
     }
   };
+
+  const hasInstallments = Boolean(expense.installmentGroupId && (expense.installmentCount ?? 0) > 1);
 
   const deleteMessage = expense.paid
     ? `O valor de R$ ${expense.amount} será adicionado de volta à carteira. Deseja excluir esta despesa?`
@@ -84,6 +99,7 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
       <div className={`expense-item-row ${!expense.paid ? "" : "unpaid"}`}>
         <div className="item-cell item-name-cell">
           <ArrowDownRight size={18} className="expense-icon" />
+          <MemberAvatar memberId={expense.memberId} />
           <span className="item-name">{expense.name}</span>
         </div>
         <div className="item-cell item-value-cell">
@@ -99,8 +115,11 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
           <span className="item-date">{formatDate(expense.dueDate) || "-"}</span>
         </div>
         <div className="item-cell item-wallet-cell">
-          <span className="item-label-mobile">Carteira:</span>
-          <span className="item-wallet">{expense.walletName || "-"}</span>
+          <span className="item-label-mobile">Método:</span>
+          <span className="item-wallet">
+            {expense.paymentMethodName || expense.walletName || "-"}
+            {expense.destinationWalletName ? ` → ${expense.destinationWalletName}` : ""}
+          </span>
         </div>
         <div className="item-cell item-category-cell">
           <span className="item-label-mobile">Categoria:</span>
@@ -142,16 +161,21 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
         isOpen={isWalletModalOpen}
         onClose={() => setIsWalletModalOpen(false)}
         onConfirm={handleWalletConfirm}
-        initialWalletId={expense.walletId}
-        initialDate={expense.date}
+        initialPaymentMethodId={expense.paymentMethodId}
+        initialDate={expense.date || expense.dueDate}
+        invoiceExpenseId={isInvoice ? expense.id : undefined}
+        showCategory
+        initialCategoryId={expense.categoryId}
       />
 
       <ConfirmDialog
         isOpen={isDeleteModalOpen}
         title="Excluir despesa"
         message={deleteMessage}
-        confirmText="Excluir"
-        onConfirm={handleDelete}
+        confirmText="Excluir só esta"
+        secondaryText={hasInstallments ? "Excluir as não pagas" : undefined}
+        onConfirm={() => handleDelete()}
+        onSecondary={hasInstallments ? () => handleDelete("unpaid") : undefined}
         onClose={() => setIsDeleteModalOpen(false)}
       />
     </>

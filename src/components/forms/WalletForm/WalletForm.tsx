@@ -6,6 +6,7 @@ import { createWallet, updateWallet } from "../../../api/wallets";
 import { createWalletSchema, updateWalletSchema } from "../../../types";
 import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
+import MemberField from "../MemberField/MemberField";
 
 import "./WalletForm.css";
 
@@ -20,6 +21,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
 
   const [name, setName] = useState(initial?.name || "");
   const [balance, setBalance] = useState(initial?.balance ?? 0);
+  const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -36,7 +38,11 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
     e.preventDefault();
     setFieldErrors({});
 
-    const formData = { name: name.trim(), balance };
+    const formData = {
+      name: name.trim(),
+      balance,
+      memberId: memberId === "" ? undefined : memberId,
+    };
 
     const schema = isEdit ? updateWalletSchema : createWalletSchema;
     const result = schema.safeParse(formData);
@@ -88,6 +94,17 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
         />
         {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
       </div>
+
+      <MemberField
+        id="wallet-member"
+        value={memberId}
+        onChange={(value) => {
+          setMemberId(value);
+          clearFieldError("memberId");
+        }}
+        error={fieldErrors.memberId}
+        defaultToCurrentUser={!isEdit}
+      />
 
       <div className="form-field">
         <label htmlFor="wallet-balance">Saldo</label>

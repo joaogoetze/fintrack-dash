@@ -10,23 +10,30 @@ const recurringTransactionSchema = z.object({
   workspaceId: z.number().optional(),
   categoryId: z.number().nullable().optional(),
   categoryName: z.string().nullable().optional(),
+  paymentMethodId: z.number().nullable().optional(),
+  paymentMethodName: z.string().nullable().optional(),
+  walletId: z.number().nullable().optional(),
+  walletName: z.string().nullable().optional(),
+  memberId: z.number().nullable().optional(),
   deletedAt: z.coerce.date().nullable().optional(),
 });
 
 export const createRecurringTransactionSchema = recurringTransactionSchema
-  .omit({ id: true, deletedAt: true, categoryName: true, workspaceId: true })
+  .omit({ id: true, deletedAt: true, categoryName: true, paymentMethodName: true, walletName: true, workspaceId: true })
   .extend({
     startDate: z.string().date("Data de início inválida"),
     dueDate: z.string().date("Data de vencimento inválida").nullable().optional(),
+    memberId: z.number("Selecione um membro"),
   });
 
 export type CreateRecurringTransactionInput = z.infer<typeof createRecurringTransactionSchema>;
 
 export const updateRecurringTransactionSchema = recurringTransactionSchema
-  .omit({ id: true, type: true, deletedAt: true, categoryName: true, workspaceId: true })
+  .omit({ id: true, type: true, deletedAt: true, categoryName: true, paymentMethodName: true, walletName: true, workspaceId: true })
   .extend({
     startDate: z.string().date("Data de início inválida").optional(),
     dueDate: z.string().date("Data de vencimento inválida").nullable().optional(),
+    memberId: z.number("Selecione um membro"),
   });
 
 export type UpdateRecurringTransactionInput = z.infer<typeof updateRecurringTransactionSchema>;

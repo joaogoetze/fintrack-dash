@@ -1,17 +1,18 @@
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import type { Expense, Wallet, Category } from "../types";
 
+import { getCategories } from "../api/categories";
 import { getExpenses } from "../api/expenses";
 import { getWallets } from "../api/wallets";
-import { getCategories } from "../api/categories";
 import ExpenseForm from "../components/forms/ExpenseForm/ExpenseForm";
 import ExpenseItem from "../components/items/ExpenseItem/ExpenseItem";
 import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
 import PrimaryButton from "../components/ui/PrimaryButton/PrimaryButton";
+import CategoryFilter, { type CategoryFilterValue } from "../components/ui/CategoryFilter/CategoryFilter";
 import TotalCard from "../components/ui/TotalCard/TotalCard";
 import WalletFilter from "../components/ui/WalletFilter/WalletFilter";
-import CategoryFilter from "../components/ui/CategoryFilter/CategoryFilter";
 import { useAuthStore } from "../stores/authStore";
 import { useMonthStore } from "../stores/monthStore";
 import { toastApiError } from "../utils/toast";
@@ -25,8 +26,15 @@ function Expenses() {
   const [totalUnpaid, setTotalUnpaid] = useState(0);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [searchParams] = useSearchParams();
   const [selectedWalletId, setSelectedWalletId] = useState<number | "">("");
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | "">("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<CategoryFilterValue>(() => {
+    const raw = searchParams.get("categoria");
+    if (raw === "nenhuma") return "nenhuma";
+    if (raw && /^\d+$/.test(raw)) return Number(raw);
+    return "";
+  });
+  const [onlyPaid, setOnlyPaid] = useState(() => searchParams.get("pagas") === "1");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>(undefined);
 
@@ -65,15 +73,17 @@ function Expenses() {
       ? selectedWalletId
       : "";
 
-  const effectiveCategoryId =
-    selectedCategoryId === "" || categories.some((category) => category.id === selectedCategoryId)
+  const effectiveCategoryId: CategoryFilterValue =
+    selectedCategoryId === "" || selectedCategoryId === "nenhuma" || categories.length === 0 || categories.some((category) => category.id === selectedCategoryId)
       ? selectedCategoryId
       : "";
 
   const filteredExpenses = expenses.filter((expense) => {
+    if (onlyPaid && !expense.paid) return false;
     if (effectiveWalletId !== "" && expense.walletId !== effectiveWalletId) {
       return false;
     }
+    if (effectiveCategoryId === "nenhuma") return expense.categoryId == null;
     if (effectiveCategoryId !== "" && expense.categoryId !== effectiveCategoryId) {
       return false;
     }
@@ -95,12 +105,18 @@ function Expenses() {
           <WalletFilter
             wallets={wallets}
             value={effectiveWalletId}
-            onChange={setSelectedWalletId}
+            onChange={(walletId) => {
+              setOnlyPaid(false);
+              setSelectedWalletId(walletId);
+            }}
           />
           <CategoryFilter
             categories={categories}
             value={effectiveCategoryId}
-            onChange={setSelectedCategoryId}
+            onChange={(categoryId) => {
+              setOnlyPaid(false);
+              setSelectedCategoryId(categoryId);
+            }}
           />
           <PrimaryButton buttonText="+ Despesa" onClick={() => { setEditingExpense(undefined); setIsModalOpen(true); }} />
         </div>

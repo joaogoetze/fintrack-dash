@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import Expenses from "./pages/Expenses";
 import Goals from "./pages/Goals";
 import Incomes from "./pages/Incomes";
+import PaymentMethods from "./pages/PaymentMethods";
 import RecurringTransactions from "./pages/RecurringTransactions";
 import Wallets from "./pages/Wallets";
 import Categories from "./pages/Categories";
@@ -54,6 +55,7 @@ function App() {
           <Route path="/recurring" element={<RecurringTransactions />} />
           <Route path="/recurring-transactions" element={<RecurringTransactions />} />
           <Route path="/wallets" element={<Wallets />} />
+          <Route path="/payment-methods" element={<PaymentMethods />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/goals" element={<Goals />} />
         </Routes>

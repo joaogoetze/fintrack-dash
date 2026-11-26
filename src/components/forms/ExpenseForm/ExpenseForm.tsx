@@ -4,13 +4,14 @@ import type { Expense, CreateExpenseInput, UpdateExpenseInput } from "../../../t
 
 import { getCategories } from "../../../api/categories";
 import { createExpense, updateExpense } from "../../../api/expenses";
-import { getWallets } from "../../../api/wallets";
+import { getPaymentMethods } from "../../../api/paymentMethods";
 import { createExpenseSchema, updateExpenseSchema } from "../../../types";
-import { toDateInputValue } from "../../../utils/formatters";
+import { toDateInputValue, todayLocal } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
+import MemberField from "../MemberField/MemberField";
 
 import "./ExpenseForm.css";
 
@@ -27,9 +28,12 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const [amount, setAmount] = useState(initial?.amount ?? 0);
   const [date, setDate] = useState(initial?.date ? toDateInputValue(initial.date) : "");
   const [paid, setPaid] = useState(initial?.paid ?? false);
-  const [walletId, setWalletId] = useState<number | "">(initial?.walletId || "");
-  const [wallets, setWallets] = useState<{ id: number; name: string; balance: number }[]>([]);
+  const [paymentMethodId, setPaymentMethodId] = useState<number | "">(initial?.paymentMethodId || "");
+  const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string; kind?: "immediate" | "invoice" | "investment" }[]>([]);
+  const [purchasedAt, setPurchasedAt] = useState(initial?.purchasedAt ? toDateInputValue(initial.purchasedAt) : todayLocal());
+  const [installmentCount, setInstallmentCount] = useState(initial?.installmentCount ?? 1);
   const [categoryId, setCategoryId] = useState<number | "">(initial?.categoryId || "");
+  const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const id = initial?.id || null;
   const [loading, setLoading] = useState(false);
@@ -38,10 +42,10 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const { wallets } = await getWallets();
-        setWallets(wallets);
+        const { paymentMethods } = await getPaymentMethods();
+        setPaymentMethods(paymentMethods);
       } catch (err) {
-        toastApiError(err, "Erro ao carregar carteiras");
+        toastApiError(err, "Erro ao carregar métodos de pagamento");
       }
 
       try {
@@ -63,12 +67,23 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
     });
   };
 
+  const selectedMethod = paymentMethods.find((method) => method.id === paymentMethodId);
+  const isInvoice = selectedMethod?.kind === "invoice" && !isEdit;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({});
 
-    if ((date || paid) && !walletId) {
-      setFieldErrors({ walletId: "Carteira é obrigatória para despesas pagas" });
+    if (!isInvoice && (date || paid) && !paymentMethodId) {
+      setFieldErrors({ paymentMethodId: "Método de pagamento é obrigatório para despesas pagas" });
+      return;
+    }
+    if (isInvoice && !paymentMethodId) {
+      setFieldErrors({ paymentMethodId: "Selecione o método de pagamento" });
+      return;
+    }
+    if (isInvoice && !purchasedAt) {
+      setFieldErrors({ purchasedAt: "Data da compra é obrigatória" });
       return;
     }
 
@@ -76,11 +91,15 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       id,
       name: name.trim(),
       amount,
-      date: date ? date : null,
-      walletId: walletId === "" ? null : walletId,
+      date: isInvoice ? null : (date ? date : null),
+      walletId: null,
+      paymentMethodId: paymentMethodId === "" ? null : paymentMethodId,
+      purchasedAt: isInvoice ? purchasedAt : (initial?.purchasedAt ?? null),
+      installmentCount: isInvoice ? installmentCount : 1,
       categoryId: categoryId === "" ? null : categoryId,
       recurringTransactionId: initial?.recurringTransactionId ?? null,
-      paid: Boolean(date) || paid,
+      paid: isInvoice ? false : Boolean(date) || paid,
+      memberId: memberId === "" ? undefined : memberId,
     };
 
     const schema = isEdit ? updateExpenseSchema : createExpenseSchema;
@@ -134,6 +153,17 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         {fieldErrors.name && <span className="field-error">{fieldErrors.name}</span>}
       </div>
 
+      <MemberField
+        id="expense-member"
+        value={memberId}
+        onChange={(value) => {
+          setMemberId(value);
+          clearFieldError("memberId");
+        }}
+        error={fieldErrors.memberId}
+        defaultToCurrentUser={!isEdit}
+      />
+
       <div className="form-field">
         <label htmlFor="expense-value" className="required">Valor</label>
         <CurrencyInput
@@ -149,6 +179,33 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         {fieldErrors.amount && <span className="field-error">{fieldErrors.amount}</span>}
       </div>
 
+      {isInvoice ? (
+        <>
+          <div className="form-field">
+            <label htmlFor="expense-purchased" className="required">Data da compra</label>
+            <DateInput
+              id="expense-purchased"
+              value={purchasedAt}
+              onChange={(value) => {
+                setPurchasedAt(value);
+                clearFieldError("purchasedAt");
+              }}
+            />
+            {fieldErrors.purchasedAt && <span className="field-error">{fieldErrors.purchasedAt}</span>}
+          </div>
+          <div className="form-field">
+            <label htmlFor="expense-installments">Parcelas</label>
+            <input
+              id="expense-installments"
+              type="number"
+              min={1}
+              max={48}
+              value={installmentCount}
+              onChange={(e) => setInstallmentCount(Math.max(1, Number(e.target.value) || 1))}
+            />
+          </div>
+        </>
+      ) : (
       <div className="form-field">
         <label htmlFor="expense-date">Data do pagamento</label>
         <DateInput
@@ -158,38 +215,39 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
             setDate(value);
             setPaid(Boolean(value));
             clearFieldError("date");
-            clearFieldError("walletId");
+            clearFieldError("paymentMethodId");
           }}
           aria-invalid={!!fieldErrors.date}
         />
         {fieldErrors.date && <span className="field-error">{fieldErrors.date}</span>}
       </div>
+      )}
 
       <div className="form-field">
         <label
-          htmlFor="expense-wallet"
-          className={date || paid ? "required" : undefined}
+          htmlFor="expense-method"
+          className={isInvoice || date || paid ? "required" : undefined}
         >
-          Carteira
+          Método de pagamento
         </label>
         <SelectField
-          id="expense-wallet"
-          value={walletId}
+          id="expense-method"
+          value={paymentMethodId}
           onChange={(e) => {
             const value = e.target.value === "" ? "" : Number(e.target.value);
-            setWalletId(value);
-            clearFieldError("walletId");
+            setPaymentMethodId(value);
+            clearFieldError("paymentMethodId");
           }}
           aria-required={Boolean(date || paid)}
         >
-          <option value="">Selecione uma carteira</option>
-          {wallets.map(wallet => (
-            <option key={wallet.id} value={wallet.id}>
-              {wallet.name}
+          <option value="">Selecione um método</option>
+          {paymentMethods.map((method) => (
+            <option key={method.id} value={method.id}>
+              {method.name}{method.walletName ? ` · ${method.walletName}` : ""}
             </option>
           ))}
         </SelectField>
-        {fieldErrors.walletId && <span className="field-error">{fieldErrors.walletId}</span>}
+        {fieldErrors.paymentMethodId && <span className="field-error">{fieldErrors.paymentMethodId}</span>}
       </div>
 
       <div className="form-field">
@@ -213,6 +271,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         {fieldErrors.categoryId && <span className="field-error">{fieldErrors.categoryId}</span>}
       </div>
 
+      {!isInvoice && (
       <div className="form-field form-field-checkbox">
         <label htmlFor="expense-paid">
           <input
@@ -223,12 +282,13 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
               const checked = e.target.checked;
               setPaid(checked);
               if (!checked) setDate("");
-              clearFieldError("walletId");
+              clearFieldError("paymentMethodId");
             }}
           />
           Pago
         </label>
       </div>
+      )}
 
       <div className="form-actions">
         <button type="button" className="btn-cancel" onClick={onClose}>
