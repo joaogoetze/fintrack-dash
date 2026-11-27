@@ -66,7 +66,7 @@ export function updateExpense(id: number, data: UpdateExpenseInput): Promise<Exp
     return api.put(`/expenses/${id}`, data, updateExpenseSchema, expenseSchema);
 }
 
-export function deleteExpense(id: number, scope?: "unpaid"): Promise<void> {
-    const query = scope === "unpaid" ? "?scope=unpaid" : "";
+export function deleteExpense(id: number, scope?: "later"): Promise<void> {
+    const query = scope === "later" ? "?scope=later" : "";
     return api.delete(`/expenses/${id}${query}`);
 }

@@ -73,7 +73,7 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
     }
   };
 
-  const handleDelete = async (scope?: "unpaid") => {
+  const handleDelete = async (scope?: "later") => {
     setLoading(true);
     try {
       await deleteExpense(expense.id, scope);
@@ -86,11 +86,18 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
     }
   };
 
-  const hasInstallments = Boolean(expense.installmentGroupId && (expense.installmentCount ?? 0) > 1);
+  const canDeleteLater = Boolean(
+    expense.installmentGroupId
+    && expense.installmentIndex != null
+    && expense.installmentCount != null
+    && expense.installmentIndex < expense.installmentCount
+  );
 
-  const deleteMessage = expense.paid
-    ? `O valor de R$ ${expense.amount} será adicionado de volta à carteira. Deseja excluir esta despesa?`
-    : "Deseja excluir esta despesa?";
+  const deleteMessage = canDeleteLater
+    ? "Excluir só esta parcela, ou esta e as posteriores (também nos meses seguintes)?"
+    : expense.paid
+      ? `O valor de ${formatCurrency(expense.amount)} será adicionado de volta à carteira. Deseja excluir esta despesa?`
+      : "Deseja excluir esta despesa?";
 
   const status = getDueStatus(expense);
 
@@ -173,9 +180,9 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
         title="Excluir despesa"
         message={deleteMessage}
         confirmText="Excluir só esta"
-        secondaryText={hasInstallments ? "Excluir as não pagas" : undefined}
+        secondaryText={canDeleteLater ? "Excluir esta e as posteriores" : undefined}
         onConfirm={() => handleDelete()}
-        onSecondary={hasInstallments ? () => handleDelete("unpaid") : undefined}
+        onSecondary={canDeleteLater ? () => handleDelete("later") : undefined}
         onClose={() => setIsDeleteModalOpen(false)}
       />
     </>
