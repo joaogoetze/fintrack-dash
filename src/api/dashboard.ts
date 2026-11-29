@@ -1,34 +1,65 @@
+import { z } from "zod";
+
 import { 
   summarySchema, 
   dueTransactionsResponseSchema,
+  expenseSchema,
+  walletSchema,
   type Summary,
-  type DueTransaction
+  type DueTransaction,
+  type Expense,
+  type Wallet,
 } from "../types";
 import { api } from "./client";
+
+const dashboardResponseSchema = z.object({
+  summary: summarySchema,
+  dueTransactions: dueTransactionsResponseSchema,
+  expenses: z.array(expenseSchema),
+  wallets: z.array(walletSchema),
+});
+
+export type DashboardResponse = {
+  summary: Summary;
+  dueTransactions: DueTransaction[];
+  expenses: Expense[];
+  wallets: Wallet[];
+};
+
+function mapDue(item: z.infer<typeof dueTransactionsResponseSchema>[number]): DueTransaction {
+  return {
+    id: item.id,
+    name: item.name,
+    amount: item.amount,
+    date: item.dueDate ?? item.date ?? "",
+    dueDate: item.dueDate ?? "",
+    walletId: item.walletId ?? null,
+    walletName: item.walletName ?? undefined,
+    paymentMethodId: item.paymentMethodId ?? null,
+    paymentMethodName: item.paymentMethodName ?? undefined,
+    paymentMethodKind: item.paymentMethodKind ?? null,
+    destinationWalletName: item.destinationWalletName ?? null,
+    categoryId: item.categoryId ?? null,
+    memberId: item.memberId ?? null,
+    recurringTransactionId: item.recurringTransactionId ?? null,
+    paid: item.paid ?? false,
+    type: item.type,
+  };
+}
+
+export function getDashboard(activeMonth: string): Promise<DashboardResponse> {
+  return api.get(`/dashboard/${activeMonth}`, dashboardResponseSchema).then((data) => ({
+    summary: data.summary,
+    dueTransactions: data.dueTransactions.map(mapDue),
+    expenses: data.expenses,
+    wallets: data.wallets,
+  }));
+}
 
 export function getSummary(activeMonth: string): Promise<Summary> {
     return api.get(`/dashboard/summary/${activeMonth}`, summarySchema);
 }
 
 export function getDueTransactions(activeMonth: string): Promise<DueTransaction[]> {
-    return api.get(`/dashboard/dues/${activeMonth}`, dueTransactionsResponseSchema).then(data => 
-        data.map(item => ({
-            id: item.id,
-            name: item.name,
-            amount: item.amount,
-            date: item.dueDate ?? item.date ?? "",
-            dueDate: item.dueDate ?? "",
-            walletId: item.walletId ?? null,
-            walletName: item.walletName ?? undefined,
-            paymentMethodId: item.paymentMethodId ?? null,
-            paymentMethodName: item.paymentMethodName ?? undefined,
-            paymentMethodKind: item.paymentMethodKind ?? null,
-            destinationWalletName: item.destinationWalletName ?? null,
-            categoryId: item.categoryId ?? null,
-            memberId: item.memberId ?? null,
-            recurringTransactionId: item.recurringTransactionId ?? null,
-            paid: item.paid ?? false,
-            type: item.type,
-        }))
-    );
+    return api.get(`/dashboard/dues/${activeMonth}`, dueTransactionsResponseSchema).then(data => data.map(mapDue));
 }

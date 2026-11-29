@@ -3,9 +3,7 @@ import { Link } from "react-router-dom";
 
 import type { Expense, Summary, DueTransaction, Wallet } from "../types";
 
-import { getSummary, getDueTransactions } from "../api/dashboard";
-import { getExpenses } from "../api/expenses";
-import { getWallets } from "../api/wallets";
+import { getDashboard } from "../api/dashboard";
 import DueTransactionItem from "../components/items/DueTransactionItem/DueTransactionItem";
 import InfoCard from "../components/ui/InfoCard/InfoCard";
 import ShareChart, { type ShareSlice } from "../components/ui/ShareChart/ShareChart";
@@ -24,16 +22,11 @@ function Dashboard() {
 
     const loadDashboard = useCallback(async () => {
         try {
-            const [dataSummary, dues, expenseData, walletData] = await Promise.all([
-                getSummary(activeMonth),
-                getDueTransactions(activeMonth),
-                getExpenses(activeMonth),
-                getWallets(),
-            ]);
-            setSummary(dataSummary);
-            setDueTransactions(dues);
-            setExpenses(expenseData.expenses);
-            setWallets(walletData.wallets);
+            const data = await getDashboard(activeMonth);
+            setSummary(data.summary);
+            setDueTransactions(data.dueTransactions);
+            setExpenses(data.expenses);
+            setWallets(data.wallets);
         } catch (err) {
             toastApiError(err, "Erro ao carregar o dashboard");
         }
