@@ -31,7 +31,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const [paymentMethodId, setPaymentMethodId] = useState<number | "">(initial?.paymentMethodId || "");
   const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string; kind?: "immediate" | "invoice" | "investment" }[]>([]);
   const [purchasedAt, setPurchasedAt] = useState(initial?.purchasedAt ? toDateInputValue(initial.purchasedAt) : todayLocal());
-  const [installmentCount, setInstallmentCount] = useState(initial?.installmentCount ?? 1);
+  const [installmentCount, setInstallmentCount] = useState(String(initial?.installmentCount ?? 1));
   const [categoryId, setCategoryId] = useState<number | "">(initial?.categoryId || "");
   const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
@@ -86,6 +86,11 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       setFieldErrors({ purchasedAt: "Data da compra é obrigatória" });
       return;
     }
+    const installmentCountValue = Number(installmentCount);
+    if (isInvoice && (!Number.isInteger(installmentCountValue) || installmentCountValue < 1 || installmentCountValue > 48)) {
+      setFieldErrors({ installmentCount: "Informe um número de parcelas entre 1 e 48" });
+      return;
+    }
 
     const formData = {
       id,
@@ -95,7 +100,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       walletId: null,
       paymentMethodId: paymentMethodId === "" ? null : paymentMethodId,
       purchasedAt: isInvoice ? purchasedAt : (initial?.purchasedAt ?? null),
-      installmentCount: isInvoice ? installmentCount : 1,
+      installmentCount: isInvoice ? installmentCountValue : 1,
       categoryId: categoryId === "" ? null : categoryId,
       recurringTransactionId: initial?.recurringTransactionId ?? null,
       paid: isInvoice ? false : Boolean(date) || paid,
@@ -201,8 +206,13 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
               min={1}
               max={48}
               value={installmentCount}
-              onChange={(e) => setInstallmentCount(Math.max(1, Number(e.target.value) || 1))}
+              onChange={(e) => {
+                setInstallmentCount(e.target.value);
+                clearFieldError("installmentCount");
+              }}
+              aria-invalid={!!fieldErrors.installmentCount}
             />
+            {fieldErrors.installmentCount && <span className="field-error">{fieldErrors.installmentCount}</span>}
           </div>
         </>
       ) : (
@@ -251,7 +261,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       </div>
 
       <div className="form-field">
-        <label htmlFor="expense-category">Categoria</label>
+        <label htmlFor="expense-category">Categoria (opcional)</label>
         <SelectField
           id="expense-category"
           value={categoryId}
@@ -261,7 +271,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
             clearFieldError("categoryId");
           }}
         >
-          <option value="">Selecione uma categoria (opcional)</option>
+          <option value="">Selecione uma categoria</option>
           {categories.map(category => (
             <option key={category.id} value={category.id}>
               {category.name}

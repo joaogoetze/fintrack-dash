@@ -5,6 +5,8 @@
   box-shadow: var(--shadow-sm);
   padding: 16px 18px 18px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .share-chart-header {
@@ -43,9 +45,15 @@
 }
 
 .share-chart-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   color: var(--text-secondary);
-  font-size: 14px;
-  margin-top: 12px;
+  font-size: 16px;
+  margin: 12px 0 0;
+  min-height: 168px;
 }
 
 .share-chart-body {
