@@ -6,7 +6,7 @@ import { getCategories } from "../../../api/categories";
 import { createExpense, updateExpense } from "../../../api/expenses";
 import { getPaymentMethods } from "../../../api/paymentMethods";
 import { createExpenseSchema, updateExpenseSchema } from "../../../types";
-import { toDateInputValue, todayLocal } from "../../../utils/formatters";
+import { toDateInputValue } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
@@ -30,7 +30,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const [paid, setPaid] = useState(initial?.paid ?? false);
   const [paymentMethodId, setPaymentMethodId] = useState<number | "">(initial?.paymentMethodId || "");
   const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string; kind?: "immediate" | "invoice" | "investment" }[]>([]);
-  const [purchasedAt, setPurchasedAt] = useState(initial?.purchasedAt ? toDateInputValue(initial.purchasedAt) : todayLocal());
+  const [purchasedAt, setPurchasedAt] = useState(initial?.purchasedAt ? toDateInputValue(initial.purchasedAt) : "");
   const [installmentCount, setInstallmentCount] = useState(String(initial?.installmentCount ?? 1));
   const [categoryId, setCategoryId] = useState<number | "">(initial?.categoryId || "");
   const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
@@ -184,6 +184,43 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         {fieldErrors.amount && <span className="field-error">{fieldErrors.amount}</span>}
       </div>
 
+      <div className="form-field">
+        <label
+          htmlFor="expense-method"
+          className={isInvoice || date || paid ? "required" : undefined}
+        >
+          Método de pagamento
+        </label>
+        <SelectField
+          id="expense-method"
+          value={paymentMethodId}
+          onChange={(e) => {
+            const value = e.target.value === "" ? "" : Number(e.target.value);
+            const next = paymentMethods.find((method) => method.id === value);
+            const nextInvoice = next?.kind === "invoice" && !isEdit;
+            if (nextInvoice && !isInvoice) {
+              const kept = date || purchasedAt;
+              setPurchasedAt(kept);
+            } else if (!nextInvoice && isInvoice) {
+              const kept = purchasedAt || date;
+              setDate(kept);
+              setPaid(Boolean(kept));
+            }
+            setPaymentMethodId(value);
+            clearFieldError("paymentMethodId");
+          }}
+          aria-required={Boolean(date || paid)}
+        >
+          <option value="">Selecione um método</option>
+          {paymentMethods.map((method) => (
+            <option key={method.id} value={method.id}>
+              {method.name}{method.walletName ? ` · ${method.walletName}` : ""}
+            </option>
+          ))}
+        </SelectField>
+        {fieldErrors.paymentMethodId && <span className="field-error">{fieldErrors.paymentMethodId}</span>}
+      </div>
+
       {isInvoice ? (
         <>
           <div className="form-field">
@@ -232,33 +269,6 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         {fieldErrors.date && <span className="field-error">{fieldErrors.date}</span>}
       </div>
       )}
-
-      <div className="form-field">
-        <label
-          htmlFor="expense-method"
-          className={isInvoice || date || paid ? "required" : undefined}
-        >
-          Método de pagamento
-        </label>
-        <SelectField
-          id="expense-method"
-          value={paymentMethodId}
-          onChange={(e) => {
-            const value = e.target.value === "" ? "" : Number(e.target.value);
-            setPaymentMethodId(value);
-            clearFieldError("paymentMethodId");
-          }}
-          aria-required={Boolean(date || paid)}
-        >
-          <option value="">Selecione um método</option>
-          {paymentMethods.map((method) => (
-            <option key={method.id} value={method.id}>
-              {method.name}{method.walletName ? ` · ${method.walletName}` : ""}
-            </option>
-          ))}
-        </SelectField>
-        {fieldErrors.paymentMethodId && <span className="field-error">{fieldErrors.paymentMethodId}</span>}
-      </div>
 
       <div className="form-field">
         <label htmlFor="expense-category">Categoria (opcional)</label>

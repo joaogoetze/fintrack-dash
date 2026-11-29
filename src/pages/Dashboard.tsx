@@ -143,11 +143,13 @@ function Dashboard() {
                                             className="estimate-gauge-track"
                                             d="M 24 100 A 92 78 0 0 1 216 100"
                                         />
+                                        {arcRatio > 0 && (
                                         <path
                                             className={`estimate-gauge-fill ${totalPercent > 100 ? "over" : ""}`}
                                             d="M 24 100 A 92 78 0 0 1 216 100"
                                             strokeDasharray={`${arcLength * arcRatio} ${arcLength}`}
                                         />
+                                        )}
                                     </svg>
                                     <div className="estimate-gauge-center">
                                         <span className="estimate-gauge-percent">{totalPercent}%</span>
