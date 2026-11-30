@@ -1,9 +1,14 @@
 import { 
   categorySchema, 
   createCategorySchema, 
+  monthEstimateRowSchema,
+  monthEstimateSchema,
+  monthEstimatesSchema,
   updateCategorySchema,
   type Category,
   type CreateCategoryInput,
+  type MonthEstimateInput,
+  type MonthEstimateRow,
   type UpdateCategoryInput,
   type CategoriesResponse
 } from "../types";
@@ -19,6 +24,14 @@ export function createCategory(data: CreateCategoryInput): Promise<Category> {
 
 export function updateCategory(id: number, data: UpdateCategoryInput): Promise<Category> {
   return api.put(`/categories/${id}`, data, updateCategorySchema, categorySchema);
+}
+
+export function getMonthEstimates(month: string): Promise<MonthEstimateRow[]> {
+  return api.get(`/categories/estimates/${month}`, monthEstimatesSchema);
+}
+
+export function setMonthEstimate(id: number, data: MonthEstimateInput): Promise<MonthEstimateRow> {
+  return api.put(`/categories/${id}/estimate`, data, monthEstimateSchema, monthEstimateRowSchema);
 }
 
 export function deleteCategory(id: number): Promise<void> {

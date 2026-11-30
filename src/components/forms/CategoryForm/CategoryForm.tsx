@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { Category } from "../../../types";
 
-import { createCategory, updateCategory } from "../../../api/categories";
+import { createCategory, setMonthEstimate as saveMonthEstimate, updateCategory } from "../../../api/categories";
 import { createCategorySchema, updateCategorySchema } from "../../../types";
 import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
@@ -11,15 +11,27 @@ import "./CategoryForm.css";
 
 interface CategoryFormProps {
   initial?: Category;
+  activeMonth: string;
+  hasMonthRow: boolean;
+  monthAmount: number | null;
   onClose: () => void;
   onSaved: () => void;
 }
 
-function CategoryForm({ initial, onClose, onSaved }: CategoryFormProps) {
+function positiveAmount(value: number): number {
+  return value > 0 ? value : 0;
+}
+
+function CategoryForm({ initial, activeMonth, hasMonthRow, monthAmount, onClose, onSaved }: CategoryFormProps) {
   const isEdit = Boolean(initial);
+
+  const openedMonthAmount = hasMonthRow
+    ? (monthAmount ?? 0)
+    : (initial?.estimatedAmount ?? 0);
 
   const [name, setName] = useState(initial?.name || "");
   const [estimatedAmount, setEstimatedAmount] = useState(initial?.estimatedAmount ?? 0);
+  const [monthEstimate, setMonthEstimate] = useState(openedMonthAmount);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -57,10 +69,15 @@ function CategoryForm({ initial, onClose, onSaved }: CategoryFormProps) {
     setLoading(true);
 
     try {
-      if (isEdit && initial) {
-        await updateCategory(initial.id, result.data);
-      } else {
-        await createCategory(result.data);
+      const saved = isEdit && initial
+        ? await updateCategory(initial.id, result.data)
+        : await createCategory(result.data);
+
+      if (positiveAmount(monthEstimate) !== positiveAmount(openedMonthAmount)) {
+        await saveMonthEstimate(saved.id, {
+          month: activeMonth,
+          amount: monthEstimate > 0 ? monthEstimate : null,
+        });
       }
 
       onSaved();
@@ -93,7 +110,7 @@ function CategoryForm({ initial, onClose, onSaved }: CategoryFormProps) {
       </div>
 
       <div className="form-field">
-        <label htmlFor="category-estimated">Estimativa mensal</label>
+        <label htmlFor="category-estimated">Estimativa mensal padrão</label>
         <CurrencyInput
           id="category-estimated"
           value={estimatedAmount}
@@ -104,11 +121,23 @@ function CategoryForm({ initial, onClose, onSaved }: CategoryFormProps) {
           aria-invalid={!!fieldErrors.estimatedAmount}
         />
         <span className="field-hint">
-          Valor previsto no mês para esta categoria. Não lança despesa e não altera carteiras.
+          Padrão dos meses que ainda não têm estimativa. Não altera meses já gravados.
         </span>
         {fieldErrors.estimatedAmount && (
           <span className="field-error">{fieldErrors.estimatedAmount}</span>
         )}
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="category-month-estimate">Estimativa deste mês</label>
+        <CurrencyInput
+          id="category-month-estimate"
+          value={monthEstimate}
+          onChange={setMonthEstimate}
+        />
+        <span className="field-hint">
+          Teto só deste mês. Vazio tira a estimativa deste mês.
+        </span>
       </div>
 
       <div className="form-actions">

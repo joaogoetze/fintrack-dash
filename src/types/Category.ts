@@ -34,6 +34,21 @@ export const updateCategorySchema = categorySchema
   });
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
 
+export const monthEstimateSchema = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+  amount: nullableAmount,
+});
+export type MonthEstimateInput = z.infer<typeof monthEstimateSchema>;
+
+export const monthEstimateRowSchema = z.object({
+  categoryId: z.number(),
+  month: z.string(),
+  amount: z.number().nullable(),
+});
+export type MonthEstimateRow = z.infer<typeof monthEstimateRowSchema>;
+
+export const monthEstimatesSchema = z.array(monthEstimateRowSchema);
+
 export type Category = z.infer<typeof categorySchema>;
 
 export { categorySchema };

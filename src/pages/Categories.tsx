@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 
 import type { Category, CategoryEstimate } from "../types";
 
-import { getCategories } from "../api/categories";
+import { getCategories, getMonthEstimates } from "../api/categories";
 import { getSummary } from "../api/dashboard";
 import CategoryForm from "../components/forms/CategoryForm/CategoryForm";
 import CategoryItem from "../components/items/CategoryItem/CategoryItem";
@@ -18,15 +18,17 @@ function Categories() {
     const activeMonth = useMonthStore((state) => state.activeMonth);
     const [categories, setCategories] = useState<Category[]>([]);
     const [estimatesById, setEstimatesById] = useState<Record<number, CategoryEstimate>>({});
+    const [monthAmounts, setMonthAmounts] = useState<Record<number, number | null>>({});
     const [total, setTotal] = useState(0);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingCategory, setEditingCategory] = useState<Category | undefined>(undefined);
 
     const loadCategories = useCallback(async () => {
         try {
-            const [{ categories, total }, summary] = await Promise.all([
+            const [{ categories, total }, summary, monthEstimates] = await Promise.all([
                 getCategories(),
                 getSummary(activeMonth),
+                getMonthEstimates(activeMonth),
             ]);
             setCategories(categories);
             setTotal(total);
@@ -35,6 +37,11 @@ function Categories() {
                 map[item.categoryId] = item;
             }
             setEstimatesById(map);
+            const amounts: Record<number, number | null> = {};
+            for (const row of monthEstimates) {
+                amounts[row.categoryId] = row.amount;
+            }
+            setMonthAmounts(amounts);
         } catch (err) {
             toastApiError(err, "Erro ao carregar categorias");
         }
@@ -59,7 +66,11 @@ function Categories() {
                 title={editingCategory ? "Editar Categoria" : "Adicionar Categoria"}
             >
                 <CategoryForm
+                    key={`${editingCategory?.id ?? "new"}-${activeMonth}`}
                     initial={editingCategory}
+                    activeMonth={activeMonth}
+                    hasMonthRow={editingCategory ? editingCategory.id in monthAmounts : false}
+                    monthAmount={editingCategory ? monthAmounts[editingCategory.id] ?? null : null}
                     onClose={() => setIsModalOpen(false)}
                     onSaved={loadCategories}
                 />

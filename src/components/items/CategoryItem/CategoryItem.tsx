@@ -30,9 +30,7 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
     }
   };
 
-  const hasEstimate = Boolean(category.estimatedAmount && category.estimatedAmount > 0);
-  const cap = estimate?.cap
-    ?? (hasEstimate ? Number(category.estimatedAmount) : 0);
+  const cap = estimate?.cap ?? 0;
   const spent = estimate?.spent ?? 0;
   const remaining = estimate?.remaining ?? Math.max(0, cap - spent);
   const overspent = spent > cap && cap > 0;
@@ -50,7 +48,7 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
             </div>
             <span className="category-card-name">{category.name}</span>
           </div>
-          {hasEstimate && (
+          {estimate && (
             <div className="category-estimate">
               <div className="category-estimate-meta">
                 <span>Estimativa {formatCurrency(cap)}</span>
