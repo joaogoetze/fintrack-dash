@@ -108,6 +108,14 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
           <ArrowDownRight size={18} className="expense-icon" />
           <MemberAvatar memberId={expense.memberId} />
           <span className="item-name">{expense.name}</span>
+          {isInvoice && (
+            <span className="invoice-chip">
+              {expense.paymentMethodName
+                ? `Fatura ${expense.paymentMethodName}`
+                : "Fatura"}
+              {formatDate(expense.dueDate) ? ` · ${formatDate(expense.dueDate)}` : ""}
+            </span>
+          )}
         </div>
         <div className="item-cell item-value-cell">
           <span className="item-label-mobile">Valor:</span>

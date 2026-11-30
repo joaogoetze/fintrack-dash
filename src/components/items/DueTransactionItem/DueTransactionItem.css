@@ -34,6 +34,20 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.invoice-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--hover-fill);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--divider);
+  white-space: nowrap;
 }
 .due-card-name {
   font-size: 16px;

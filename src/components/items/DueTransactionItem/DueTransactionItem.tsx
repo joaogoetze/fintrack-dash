@@ -104,6 +104,14 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
             <Icon size={18} className="due-icon" />
             <MemberAvatar memberId={transaction.memberId} />
             <span className="due-card-name">{transaction.name}</span>
+            {isInvoice && (
+              <span className="invoice-chip">
+                {transaction.paymentMethodName
+                  ? `Fatura ${transaction.paymentMethodName}`
+                  : "Fatura"}
+                {formatDate(transaction.dueDate) ? ` · ${formatDate(transaction.dueDate)}` : ""}
+              </span>
+            )}
           </div>
           <StatusChip
             status={status}
