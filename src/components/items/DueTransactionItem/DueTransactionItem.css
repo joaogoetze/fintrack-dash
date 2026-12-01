@@ -53,6 +53,8 @@
   font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .due-card.due-expense .due-icon {
   color: var(--error-color);
@@ -63,6 +65,8 @@
 .due-card-info {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
   margin-top: 6px;
 }
 .due-card-label {

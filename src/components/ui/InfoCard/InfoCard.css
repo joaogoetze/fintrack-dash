@@ -21,6 +21,7 @@
   flex-direction: column;
   gap: 8px;
   flex: 1;
+  min-width: 0;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -32,6 +33,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .info-card-label {
@@ -40,6 +43,8 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .info-card-percentage {
@@ -53,10 +58,12 @@
 }
 
 .info-card-value {
-  font-size: 26px;
+  font-size: clamp(20px, 2.4vw, 26px);
   color: var(--text-primary);
   font-weight: 700;
   letter-spacing: -0.5px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .info-card-breakdown {
@@ -90,18 +97,20 @@
 
 .info-card-details {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
   font-size: 12px;
   padding-top: 2px;
+  min-width: 0;
 }
 
 .info-card-subitem {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
+  min-width: 0;
 }
 
 .subitem-indicator {
@@ -133,6 +142,7 @@
 .subitem-value {
   color: var(--text-primary);
   font-weight: 600;
+  margin-left: auto;
 }
 
 .info-card-secondary-footer {
@@ -142,7 +152,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
   font-size: 13px;
+  min-width: 0;
 }
 
 .secondary-label {
@@ -153,6 +166,7 @@
 .secondary-value {
   font-weight: 700;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .secondary-value.positive {
