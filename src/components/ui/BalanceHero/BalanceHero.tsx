@@ -40,16 +40,18 @@ function confirmedHint(confirmed: number): string {
 
 export default function BalanceHero({ wallets, received, paid, confirmed }: BalanceHeroProps) {
   const stock = wallets.reduce((sum, wallet) => sum + Number(wallet.balance), 0);
-  const parts = wallets
+  const ranked = wallets
     .filter((wallet) => wallet.balance > 0)
-    .sort((a, b) => b.balance - a.balance)
-    .map((wallet, index) => ({
-      id: wallet.id,
-      name: wallet.name,
-      balance: Number(wallet.balance),
-      color: WALLET_COLORS[index % WALLET_COLORS.length],
-    }));
-  const partTotal = parts.reduce((sum, part) => sum + part.balance, 0);
+    .sort((a, b) => b.balance - a.balance);
+  const parts = ranked.slice(0, 3).map((wallet, index) => ({
+    id: wallet.id,
+    name: wallet.name,
+    balance: Number(wallet.balance),
+    color: WALLET_COLORS[index % WALLET_COLORS.length],
+  }));
+  const positiveTotal = ranked.reduce((sum, wallet) => sum + Number(wallet.balance), 0);
+  const shownTotal = parts.reduce((sum, part) => sum + part.balance, 0);
+  const rest = positiveTotal - shownTotal;
 
   return (
     <section className="balance-hero" aria-label="Saldo das carteiras">
@@ -59,14 +61,20 @@ export default function BalanceHero({ wallets, received, paid, confirmed }: Bala
           Saldo das carteiras
         </span>
         <span className={`balance-hero-stock-value ${tone(stock)}`}>{formatCurrency(stock)}</span>
-        {partTotal > 0 && (
+        {ranked.length > 3 && (
+          <span className="balance-hero-stock-note">As 3 com mais saldo</span>
+        )}
+        {positiveTotal > 0 && (
           <div className="balance-hero-bar" aria-hidden="true">
             {parts.map((part) => (
               <span
                 key={part.id}
-                style={{ width: `${(part.balance / partTotal) * 100}%`, background: part.color }}
+                style={{ width: `${(part.balance / positiveTotal) * 100}%`, background: part.color }}
               />
             ))}
+            {rest > 0 && (
+              <span className="is-rest" style={{ width: `${(rest / positiveTotal) * 100}%` }} />
+            )}
           </div>
         )}
         {parts.length > 0 && (
