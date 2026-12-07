@@ -116,32 +116,69 @@
 /* Responsive */
 @media (max-width: 768px) {
   .expense-item-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "name context status"
+      "value due actions";
+    align-items: center;
+    gap: 6px 8px;
+    padding: 10px 12px;
   }
 
   .item-cell {
-    width: 100%;
-    justify-content: space-between;
+    width: auto;
+    min-width: 0;
   }
 
   .item-name-cell {
-    justify-content: flex-start;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 8px;
-    margin-bottom: 4px;
+    grid-area: name;
+    flex-wrap: nowrap;
+    min-width: 0;
   }
 
-  .item-label-mobile {
-    display: inline;
+  .item-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .item-wallet-cell {
+    grid-area: context;
+    max-width: 8rem;
+  }
+
+  .item-wallet,
+  .item-category {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .item-status-cell {
+    grid-area: status;
+    flex: none;
+  }
+
+  .item-value-cell {
+    grid-area: value;
+  }
+
+  .item-due-cell {
+    grid-area: due;
+    gap: 6px;
   }
 
   .item-actions-cell {
-    justify-content: flex-start;
-    margin-top: 8px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border-color);
+    grid-area: actions;
+    flex: none;
+    justify-content: flex-end;
+  }
+
+  .item-payment-cell,
+  .item-category-cell,
+  .item-label-mobile {
+    display: none;
   }
 }

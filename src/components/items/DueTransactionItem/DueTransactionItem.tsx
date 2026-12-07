@@ -8,6 +8,7 @@ import { updateIncomePaid } from "../../../api/incomes";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatDate, formatCurrency } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
+import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 import PaymentModal, { type PaymentConfirm } from "../../ui/PaymentModal/PaymentModal";
 import StatusChip from "../../ui/StatusChip/StatusChip";
@@ -99,17 +100,35 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
   return (
     <>
       <div className={`due-card ${status} due-${transaction.type}`}>
-        <div className="due-card-header">
+        <div className="due-card-line">
           <div className="due-card-name-wrapper">
-            <Icon size={18} className="due-icon" />
+            <Icon size={16} className="due-icon" />
             <MemberAvatar memberId={transaction.memberId} />
             <span className="due-card-name">{transaction.name}</span>
-            {isInvoice && (
-              <span className="invoice-chip">
-                {transaction.paymentMethodName
-                  ? `Fatura ${transaction.paymentMethodName}`
-                  : "Fatura"}
-                {formatDate(transaction.dueDate) ? ` · ${formatDate(transaction.dueDate)}` : ""}
+            {transaction.type === "income" && transaction.walletName && (
+              <span className="due-card-context">
+                <DeletedEntityLabel name={transaction.walletName} deleted={transaction.walletDeleted} empty="" />
+              </span>
+            )}
+            {transaction.type === "expense" && (transaction.paymentMethodName || transaction.walletName) && (
+              <span className="due-card-context">
+                {transaction.paymentMethodName ? (
+                  <>
+                    {transaction.paymentMethodName}
+                    {transaction.destinationWalletName ? (
+                      <>
+                        {" → "}
+                        <DeletedEntityLabel
+                          name={transaction.destinationWalletName}
+                          deleted={transaction.destinationWalletDeleted}
+                          empty=""
+                        />
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  <DeletedEntityLabel name={transaction.walletName} deleted={transaction.walletDeleted} empty="" />
+                )}
               </span>
             )}
           </div>
@@ -121,30 +140,14 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
             disabled={loading}
           />
         </div>
-        <div className="due-card-info">
-          <span className="due-card-label">Valor</span>
+        <div className="due-card-line due-card-meta">
           <span className="due-card-value">{formatCurrency(transaction.amount)}</span>
-        </div>
-        {transaction.type === "income" && transaction.walletName && (
-          <div className="due-card-info">
-            <span className="due-card-label">Carteira</span>
-            <span className="due-card-value">{transaction.walletName}</span>
-          </div>
-        )}
-        {transaction.type === "expense" && (transaction.paymentMethodName || transaction.walletName) && (
-          <div className="due-card-info">
-            <span className="due-card-label">Método</span>
-            <span className="due-card-value">
-              {transaction.paymentMethodName || transaction.walletName}
-              {transaction.destinationWalletName ? ` → ${transaction.destinationWalletName}` : ""}
+          <span className="due-card-due">{formatDate(transaction.dueDate) || "—"}</span>
+          {isInvoice && (
+            <span className="invoice-chip">
+              {transaction.paymentMethodName ? `Fatura ${transaction.paymentMethodName}` : "Fatura"}
             </span>
-          </div>
-        )}
-        <div className="due-card-info">
-          <span className="due-card-label">Data de vencimento</span>
-          <span className="due-card-value">
-            {formatDate(transaction.dueDate) || "Nenhuma data"}
-          </span>
+          )}
         </div>
       </div>
 

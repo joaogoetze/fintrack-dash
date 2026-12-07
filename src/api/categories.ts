@@ -1,3 +1,7 @@
+import { z } from "zod";
+
+import type { CategoryDeleteImpact } from "../utils/deleteImpact";
+
 import { 
   categorySchema, 
   createCategorySchema, 
@@ -36,4 +40,13 @@ export function setMonthEstimate(id: number, data: MonthEstimateInput): Promise<
 
 export function deleteCategory(id: number): Promise<void> {
   return api.delete(`/categories/${id}`);
+}
+
+const categoryDeleteImpactSchema = z.object({
+  expenses: z.number(),
+  recurring: z.number(),
+});
+
+export function getCategoryDeleteImpact(id: number): Promise<CategoryDeleteImpact> {
+  return api.get(`/categories/${id}/impact`, categoryDeleteImpactSchema);
 }

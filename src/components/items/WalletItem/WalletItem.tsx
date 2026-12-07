@@ -2,8 +2,10 @@ import { Wallet as WalletIcon, Trash2, Pencil } from "lucide-react";
 import { useState } from "react";
 
 import type { Wallet } from "../../../types";
+import type { WalletDeleteImpact } from "../../../utils/deleteImpact";
 
-import { deleteWallet } from "../../../api/wallets";
+import { deleteWallet, getWalletDeleteImpact } from "../../../api/wallets";
+import { walletDeleteMessage } from "../../../utils/deleteImpact";
 import { formatCurrency } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
@@ -19,7 +21,21 @@ interface WalletItemProps {
 
 function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  //const formatCurrencyLocal = (val: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
+  const [impact, setImpact] = useState<WalletDeleteImpact | null>(null);
+  const [impactLoading, setImpactLoading] = useState(false);
+
+  const openDelete = () => {
+    setIsDeleteModalOpen(true);
+    setImpact(null);
+    setImpactLoading(true);
+    getWalletDeleteImpact(wallet.id)
+      .then(setImpact)
+      .catch((err) => {
+        toastApiError(err, "Erro ao verificar vínculos da carteira");
+        setImpact(null);
+      })
+      .finally(() => setImpactLoading(false));
+  };
 
   const handleDelete = async () => {
     try {
@@ -53,7 +69,7 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
           <button
             type="button"
             className="item-delete-btn"
-            onClick={() => setIsDeleteModalOpen(true)}
+            onClick={openDelete}
           >
             <Trash2 size={18} />
           </button>
@@ -63,8 +79,9 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
       <ConfirmDialog
         isOpen={isDeleteModalOpen}
         title="Excluir carteira"
-        message={`Deseja excluir a carteira "${wallet.name}"?`}
+        {...walletDeleteMessage(wallet.name, impact, impactLoading)}
         confirmText="Excluir"
+        confirmDisabled={impactLoading}
         onConfirm={handleDelete}
         onClose={() => setIsDeleteModalOpen(false)}
       />

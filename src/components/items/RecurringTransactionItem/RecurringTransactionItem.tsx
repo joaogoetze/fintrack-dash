@@ -7,6 +7,7 @@ import { deleteRecurringTransaction } from "../../../api/recurringTransactions";
 import { formatCurrency, formatDate, formatMonth } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 
 import "./RecurringTransactionItem.css";
@@ -67,7 +68,8 @@ export default function RecurringTransactionItem({
               </span>
               {transaction.categoryName && (
                 <span className="recurring-category-badge">
-                  <Tag size={12} /> {transaction.categoryName}
+                  <Tag size={12} />{" "}
+                  <DeletedEntityLabel name={transaction.categoryName} deleted={transaction.categoryDeleted} empty="" />
                 </span>
               )}
             </div>
@@ -76,9 +78,14 @@ export default function RecurringTransactionItem({
               <span className="recurring-recurrence">
                 <Calendar size={13} /> {getRecurrenceLabel()}
               </span>
-              {(isIncome ? transaction.walletName : transaction.paymentMethodName) && (
+              {isIncome && transaction.walletName && (
                 <span className="recurring-start-date">
-                  {isIncome ? transaction.walletName : transaction.paymentMethodName}
+                  <DeletedEntityLabel name={transaction.walletName} deleted={transaction.walletDeleted} empty="" />
+                </span>
+              )}
+              {!isIncome && transaction.paymentMethodName && (
+                <span className="recurring-start-date">
+                  {transaction.paymentMethodName}
                 </span>
               )}
               {transaction.startDate && (

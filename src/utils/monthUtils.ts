@@ -1,3 +1,20 @@
+export const MONTH_PATTERN = /^\d{4}-\d{2}$/;
+
+export const currentMonth = (): string => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+  }).format(new Date());
+  return parts.slice(0, 7);
+};
+
+export const shiftMonth = (key: string, delta: number): string => {
+  const [year, month] = key.split("-").map(Number);
+  const date = new Date(year, month - 1 + delta, 1);
+  return dateToKey(date);
+};
+
 export const dateToKey = (date: Date): string => {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");

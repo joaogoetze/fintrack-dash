@@ -1,14 +1,15 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { Expense, Summary, DueTransaction, Wallet } from "../types";
 
 import { getDashboard } from "../api/dashboard";
 import DueTransactionItem from "../components/items/DueTransactionItem/DueTransactionItem";
-import InfoCard from "../components/ui/InfoCard/InfoCard";
+import BalanceHero from "../components/ui/BalanceHero/BalanceHero";
 import ShareChart, { type ShareSlice } from "../components/ui/ShareChart/ShareChart";
 import { useAuthStore } from "../stores/authStore";
 import { useMonthStore } from "../stores/monthStore";
+import { deletedEntityLabel } from "../utils/deletedEntityLabel";
 import { formatCurrency } from "../utils/formatters";
 import { toastApiError } from "../utils/toast";
 
@@ -16,39 +17,61 @@ function Dashboard() {
     const activeMonth = useMonthStore((state) => state.activeMonth);
     const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
     const [summary, setSummary] = useState<Summary | null>(null);
+    const [loadedKey, setLoadedKey] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
+    const requestKey = `${activeWorkspaceId ?? ""}:${activeMonth}:${reloadKey}`;
+    const summaryState = loadedKey === requestKey
+        ? (summary ? "ready" : "error")
+        : "loading";
     const [dueTransactions, setDueTransactions] = useState<DueTransaction[]>([]);
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [wallets, setWallets] = useState<Wallet[]>([]);
-
-    const loadDashboard = useCallback(async () => {
-        try {
-            const data = await getDashboard(activeMonth);
-            setSummary(data.summary);
-            setDueTransactions(data.dueTransactions);
-            setExpenses(data.expenses);
-            setWallets(data.wallets);
-        } catch (err) {
-            toastApiError(err, "Erro ao carregar o dashboard");
-        }
-    }, [activeMonth]);
+    const [categoryView, setCategoryView] = useState<"paid" | "planned">("paid");
 
     useEffect(() => {
-        loadDashboard();
-    }, [activeWorkspaceId, loadDashboard]);
+        let cancelled = false;
+        getDashboard(activeMonth)
+            .then((data) => {
+                if (cancelled) return;
+                setSummary(data.summary);
+                setDueTransactions(data.dueTransactions);
+                setExpenses(data.expenses);
+                setWallets(data.wallets);
+                setLoadedKey(requestKey);
+            })
+            .catch((err) => {
+                if (cancelled) return;
+                setSummary(null);
+                setDueTransactions([]);
+                setExpenses([]);
+                setWallets([]);
+                setLoadedKey(requestKey);
+                toastApiError(err, "Erro ao carregar o dashboard");
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [activeMonth, activeWorkspaceId, reloadKey, requestKey]);
 
-    const categoryTotals = new Map<string, { label: string; value: number; href: string }>();
+    const categoryTotals = new Map<string, { label: string; paid: number; unpaid: number }>();
     for (const expense of expenses) {
-        if (!expense.paid) continue;
-        const label = expense.categoryName?.trim() || "Sem categoria";
+        const label = deletedEntityLabel(expense.categoryName, expense.categoryDeleted) || "Sem categoria";
         const key = expense.categoryId == null ? "nenhuma" : String(expense.categoryId);
-        const current = categoryTotals.get(key);
-        categoryTotals.set(key, {
-            label,
-            value: (current?.value ?? 0) + Number(expense.amount),
-            href: `/expenses?categoria=${key}&pagas=1`,
-        });
+        const current = categoryTotals.get(key) ?? { label, paid: 0, unpaid: 0 };
+        const amount = Number(expense.amount);
+        if (expense.paid) current.paid += amount;
+        else current.unpaid += amount;
+        categoryTotals.set(key, current);
     }
-    const categorySlices: ShareSlice[] = [...categoryTotals.values()]
+    const categorySlices: ShareSlice[] = [...categoryTotals.entries()]
+        .map(([key, item]) => ({
+            label: item.label,
+            value: categoryView === "paid" ? item.paid : item.paid + item.unpaid,
+            href: categoryView === "paid"
+                ? `/expenses?categoria=${key}&pagas=1`
+                : `/expenses?categoria=${key}`,
+        }))
+        .filter((slice) => slice.value > 0)
         .sort((a, b) => b.value - a.value);
 
     const walletSlices: ShareSlice[] = wallets
@@ -58,51 +81,45 @@ function Dashboard() {
 
     return (
         <div className="page-container">
-            {summary ? (
-                <div className="dashboard-cards">
-                    <InfoCard
-                        label="Receitas previstas"
-                        value={summary.totalIncome}
-                        paidValue={summary.paidIncome}
-                        paidLabel="Recebido"
-                        unpaidValue={summary.unpaidIncome}
-                        unpaidLabel="A receber"
-                        type="income"
-                        to="/incomes"
-                    />
-                    <InfoCard
-                        label="Despesas previstas"
-                        value={summary.totalExpenses + (summary.categoryEstimateRemaining || 0)}
-                        paidValue={summary.paidExpenses}
-                        paidLabel="Pago"
-                        unpaidValue={summary.unpaidExpenses}
-                        unpaidLabel="A pagar"
-                        estimateValue={summary.categoryEstimates.length > 0 ? summary.categoryEstimateRemaining : undefined}
-                        estimateLabel="Estimativas restantes"
-                        type="expense"
-                        to="/expenses"
-                    />
-                    <InfoCard
-                        label="Saldo previsto"
-                        value={summary.projectedBalance}
-                        secondaryLabel="Saldo confirmado"
-                        secondaryValue={summary.confirmedBalance}
-                        type="balance"
-                    />
+            {summaryState === "loading" && (
+                <p className="dashboard-summary-status">Carregando…</p>
+            )}
+            {summaryState === "error" && (
+                <div className="dashboard-summary-status">
+                    <p>Não foi possível carregar a visão geral.</p>
+                    <button type="button" className="btn-cancel" onClick={() => setReloadKey((key) => key + 1)}>
+                        Tentar de novo
+                    </button>
                 </div>
-            ) : (
-                "Sem visão geral"
+            )}
+            {summaryState === "ready" && summary && (
+                <BalanceHero
+                    wallets={wallets}
+                    received={summary.paidIncome}
+                    paid={summary.paidExpenses}
+                    confirmed={summary.confirmedBalance}
+                />
             )}
 
             <div className="dashboard-charts">
                 <ShareChart
+                    key={categoryView}
                     title="Gastos por categoria"
                     slices={categorySlices}
-                    empty="Nenhum gasto neste mês"
+                    empty={categoryView === "paid"
+                        ? "Nenhuma despesa paga neste mês"
+                        : "Nenhuma despesa lançada neste mês"}
                     variant="donut"
+                    options={[
+                        { value: "paid", label: "Pagas" },
+                        { value: "planned", label: "Previstas" },
+                    ]}
+                    option={categoryView}
+                    optionLabel="Gastos por categoria"
+                    onOptionChange={(value) => setCategoryView(value === "paid" ? "paid" : "planned")}
                 />
                 <ShareChart
-                    title="Carteiras"
+                    title="Saldo atual das carteiras"
                     slices={walletSlices}
                     empty="Nenhuma carteira com saldo"
                     variant="pie"
@@ -120,7 +137,7 @@ function Dashboard() {
                             <DueTransactionItem
                                 key={`${transaction.type}-${transaction.id}`}
                                 transaction={transaction}
-                                onUpdate={loadDashboard}
+                                onUpdate={() => setReloadKey((key) => key + 1)}
                             />
                         )}
                     </div>
@@ -134,10 +151,12 @@ function Dashboard() {
                             const capTotal = summary.categoryEstimates.reduce((sum, item) => sum + item.cap, 0);
                             const spentTotal = summary.categoryEstimates.reduce((sum, item) => sum + item.spent, 0);
                             const totalPercent = capTotal > 0 ? Math.round((spentTotal / capTotal) * 100) : 0;
+                            const overTotal = totalPercent > 100;
                             const arcRatio = Math.min(1, capTotal > 0 ? spentTotal / capTotal : 0);
                             const arcLength = Math.PI * Math.sqrt((92 ** 2 + 78 ** 2) / 2);
                             return (
                                 <div className="estimate-gauge">
+                                    <div className="estimate-gauge-arc">
                                     <svg viewBox="0 0 240 118" className="estimate-gauge-svg" aria-hidden="true">
                                         <path
                                             className="estimate-gauge-track"
@@ -152,10 +171,16 @@ function Dashboard() {
                                         )}
                                     </svg>
                                     <div className="estimate-gauge-center">
-                                        <span className="estimate-gauge-percent">{totalPercent}%</span>
+                                        <span className={`estimate-gauge-percent ${overTotal ? "over" : ""}`}>{totalPercent}%</span>
                                         <span className="estimate-gauge-spent">{formatCurrency(spentTotal)}</span>
                                         <span className="estimate-gauge-cap">{formatCurrency(capTotal)} em estimativas</span>
                                     </div>
+                                    </div>
+                                    {overTotal && (
+                                        <p className="estimate-gauge-alert">
+                                            Estourou o teto · {formatCurrency(spentTotal - capTotal)} acima do teto
+                                        </p>
+                                    )}
                                 </div>
                             );
                         })()}
@@ -171,6 +196,7 @@ function Dashboard() {
                                     const percent = Math.round(ratio * 100);
                                     const barWidth = Math.min(100, percent);
                                     const tone = percent > 100 ? "over" : percent >= 80 ? "warn" : "";
+                                    const over = percent > 100;
                                     return (
                                         <Link key={item.categoryId} to={`/expenses?categoria=${item.categoryId}`} className="estimate-row">
                                             <div className="estimate-row-top">
@@ -179,6 +205,11 @@ function Dashboard() {
                                                     {formatCurrency(item.spent)} de {formatCurrency(item.cap)}
                                                 </span>
                                             </div>
+                                            {over && (
+                                                <p className="estimate-overflow">
+                                                    Estourou o teto · {formatCurrency(item.spent - item.cap)} acima do teto
+                                                </p>
+                                            )}
                                             <div className="estimate-bar-line">
                                                 <div className="category-estimate-bar">
                                                     <div

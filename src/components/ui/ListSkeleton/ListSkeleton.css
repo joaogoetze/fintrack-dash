@@ -1,0 +1,30 @@
+.list-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.list-skeleton-row {
+  height: 52px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--hover-fill) 0%,
+    color-mix(in srgb, var(--text-secondary) 18%, transparent) 50%,
+    var(--hover-fill) 100%
+  );
+  background-size: 200% 100%;
+  animation: list-skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+.total-card.is-loading .total-card-value,
+.total-card.is-loading .total-card-subvalue {
+  color: transparent;
+  border-radius: var(--radius-sm);
+  background: var(--hover-fill);
+}
+
+@keyframes list-skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}

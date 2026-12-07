@@ -11,13 +11,59 @@
 
 .share-chart-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
+.share-chart-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .share-chart .dashboard-section-title {
   margin-bottom: 0;
+}
+
+.share-chart-subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.share-chart-switch {
+  display: flex;
+  flex-shrink: 0;
+  width: fit-content;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  gap: 2px;
+}
+
+.share-chart-switch-btn {
+  border: none;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.share-chart-switch-btn:hover {
+  color: var(--text-primary);
+}
+
+.share-chart-switch-btn.is-active {
+  background: var(--brand-primary);
+  color: var(--on-brand);
 }
 
 .share-chart-action {
@@ -108,6 +154,12 @@
   opacity: 0.28;
 }
 
+.share-chart-svg circle.is-pending:not(.is-on):not(.is-dim),
+.share-chart-pie path.is-pending:not(.is-on):not(.is-dim),
+.share-chart-pie circle.is-pending {
+  opacity: 0.55;
+}
+
 .share-chart-svg circle.is-on {
   stroke-width: 26;
 }
@@ -166,6 +218,12 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.share-chart-swatch.is-pending {
+  background: transparent;
+  border: 2px solid;
 }
 
 .share-chart-label {

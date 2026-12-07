@@ -7,17 +7,20 @@ const expenseSchema = z.object({
   date: z.string().date("Data inválida").nullable(),
   walletId: z.number().nullable(),
   walletName: z.string().optional().nullable(),
+  walletDeleted: z.boolean().optional(),
   paymentMethodId: z.number().nullable().optional(),
   paymentMethodName: z.string().optional().nullable(),
   paymentMethodKind: z.enum(["immediate", "invoice", "investment"]).nullable().optional(),
   destinationWalletId: z.number().nullable().optional(),
   destinationWalletName: z.string().nullable().optional(),
+  destinationWalletDeleted: z.boolean().optional(),
   purchasedAt: z.string().date().nullable().optional(),
   installmentGroupId: z.number().nullable().optional(),
   installmentIndex: z.number().nullable().optional(),
   installmentCount: z.number().nullable().optional(),
   categoryId: z.number().nullable().optional(),
   categoryName: z.string().optional().nullable(),
+  categoryDeleted: z.boolean().optional(),
   recurringTransactionId: z.number().nullable(),
   memberId: z.number().nullable().optional(),
   dueDate: z.string().date("Data de vencimento inválida").nullable(),
@@ -26,7 +29,7 @@ const expenseSchema = z.object({
 });
 
 export const createExpenseSchema = expenseSchema
-  .omit({ id: true, deletedAt: true, walletName: true, categoryName: true, paymentMethodName: true })
+  .omit({ id: true, deletedAt: true, walletName: true, walletDeleted: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, destinationWalletName: true, destinationWalletDeleted: true })
   .partial({
     date: true,
     walletId: true,
@@ -43,7 +46,7 @@ export const createExpenseSchema = expenseSchema
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 
 export const updateExpenseSchema = expenseSchema
-  .omit({ deletedAt: true, walletName: true, categoryName: true, paymentMethodName: true })
+  .omit({ deletedAt: true, walletName: true, walletDeleted: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, destinationWalletName: true, destinationWalletDeleted: true })
   .partial({
     name: true,
     amount: true,

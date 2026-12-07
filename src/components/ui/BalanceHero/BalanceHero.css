@@ -1,0 +1,182 @@
+.balance-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.balance-hero-card {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.balance-hero-stock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.balance-hero-stock-label,
+.balance-hero-stat-label,
+.balance-hero-stat-hint {
+  color: var(--text-secondary);
+}
+
+.balance-hero-stock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.balance-hero-stock-value {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--text-primary);
+}
+
+.balance-hero-stock-value.is-out {
+  color: var(--error-color);
+}
+
+.balance-hero-bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--hover-fill);
+}
+
+.balance-hero-bar span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+}
+
+.balance-hero-wallets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.balance-hero-wallets li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.balance-hero-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.balance-hero-wallet-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.balance-hero-wallet-amount {
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.balance-hero-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+
+.balance-hero-metric {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.balance-hero-metric.is-wide {
+  grid-column: 1 / -1;
+}
+
+.balance-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  background: var(--hover-fill);
+  color: var(--text-secondary);
+}
+
+.balance-hero-icon.is-in {
+  background: color-mix(in srgb, var(--success-color) 16%, transparent);
+  color: var(--success-color);
+}
+
+.balance-hero-icon.is-out {
+  background: color-mix(in srgb, var(--error-color) 16%, transparent);
+  color: var(--error-color);
+}
+
+.balance-hero-metric-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.balance-hero-stat-label,
+.balance-hero-stat-hint {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.balance-hero-stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.balance-hero-stat-value.is-in {
+  color: var(--success-color);
+}
+
+.balance-hero-stat-value.is-out {
+  color: var(--error-color);
+}
+
+@media (max-width: 960px) {
+  .balance-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .balance-hero-side {
+    grid-template-columns: 1fr;
+  }
+
+  .balance-hero-metric.is-wide {
+    grid-column: auto;
+  }
+}

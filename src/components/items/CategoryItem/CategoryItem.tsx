@@ -2,8 +2,10 @@ import { Tag, Trash2, Pencil } from "lucide-react";
 import { useState } from "react";
 
 import type { Category, CategoryEstimate } from "../../../types";
+import type { CategoryDeleteImpact } from "../../../utils/deleteImpact";
 
-import { deleteCategory } from "../../../api/categories";
+import { deleteCategory, getCategoryDeleteImpact } from "../../../api/categories";
+import { categoryDeleteMessage } from "../../../utils/deleteImpact";
 import { formatCurrency } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
@@ -19,6 +21,21 @@ interface CategoryItemProps {
 
 function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [impact, setImpact] = useState<CategoryDeleteImpact | null>(null);
+  const [impactLoading, setImpactLoading] = useState(false);
+
+  const openDelete = () => {
+    setIsDeleteModalOpen(true);
+    setImpact(null);
+    setImpactLoading(true);
+    getCategoryDeleteImpact(category.id)
+      .then(setImpact)
+      .catch((err) => {
+        toastApiError(err, "Erro ao verificar vínculos da categoria");
+        setImpact(null);
+      })
+      .finally(() => setImpactLoading(false));
+  };
 
   const handleDelete = async () => {
     try {
@@ -78,7 +95,7 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
           <button
             type="button"
             className="item-delete-btn"
-            onClick={() => setIsDeleteModalOpen(true)}
+            onClick={openDelete}
             title="Excluir"
           >
             <Trash2 size={18} />
@@ -89,8 +106,9 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
       <ConfirmDialog
         isOpen={isDeleteModalOpen}
         title="Excluir categoria"
-        message={`Deseja excluir a categoria "${category.name}"?`}
+        {...categoryDeleteMessage(category.name, impact, impactLoading)}
         confirmText="Excluir"
+        confirmDisabled={impactLoading}
         onConfirm={handleDelete}
         onClose={() => setIsDeleteModalOpen(false)}
       />

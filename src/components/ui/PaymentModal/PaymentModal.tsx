@@ -101,7 +101,8 @@ function PaymentModal({
 
   const handleConfirm = () => {
     if (mode === "receive") {
-      if (receiveWalletId === "") return;
+            if (receiveWalletId === "") return;
+      if (!paymentDate) return;
       onConfirm({
         walletId: Number(receiveWalletId),
         date: paymentDate ? paymentDate : null,
@@ -174,7 +175,9 @@ function PaymentModal({
         )}
 
         <div className="form-field">
-          <label htmlFor="payment-date">{mode === "receive" ? "Data do recebimento" : "Data do pagamento"}</label>
+          <label htmlFor="payment-date" className={mode === "receive" ? "required" : undefined}>
+            {mode === "receive" ? "Data do recebimento" : "Data do pagamento"}
+          </label>
           <DateInput
             id="payment-date"
             value={paymentDate}
@@ -252,7 +255,7 @@ function PaymentModal({
             className="btn-save"
             onClick={handleConfirm}
             disabled={mode === "receive"
-              ? receiveWalletId === "" || wallets.length === 0
+              ? receiveWalletId === "" || wallets.length === 0 || !paymentDate
               : paymentMethodId === "" || methods.length === 0 || (isInvestment && (sourceWalletId === "" || destinationWalletId === ""))}
           >
             Confirmar

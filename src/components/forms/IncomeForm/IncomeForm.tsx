@@ -10,6 +10,7 @@ import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
+import DueDateField from "../DueDateField/DueDateField";
 import MemberField from "../MemberField/MemberField";
 
 import "./IncomeForm.css";
@@ -26,6 +27,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
   const [name, setName] = useState(initial?.name || "");
   const [amount, setAmount] = useState(initial?.amount ?? 0);
   const [date, setDate] = useState(initial?.date ? toDateInputValue(initial.date) : "");
+  const [dueDate, setDueDate] = useState(initial?.dueDate ? toDateInputValue(initial.dueDate) : "");
   const [paid, setPaid] = useState(initial?.paid ?? false);
   const id = initial?.id || null;
   const [walletId, setWalletId] = useState<number | "">(initial?.walletId || "");
@@ -69,6 +71,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
       name: name.trim(),
       amount,
       date: date ? date : null,
+      dueDate: dueDate ? dueDate : null,
       walletId: walletId === "" ? null : walletId,
       paymentMethodId: null,
       recurringTransactionId: initial?.recurringTransactionId ?? null,
@@ -152,6 +155,16 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         {fieldErrors.amount && <span className="field-error">{fieldErrors.amount}</span>}
       </div>
 
+      <DueDateField
+        id="income-due-date"
+        value={dueDate}
+        onChange={(value) => {
+          setDueDate(value);
+          clearFieldError("dueDate");
+        }}
+        error={fieldErrors.dueDate}
+      />
+
       <div className="form-field">
         <label htmlFor="income-date">Data do recebimento</label>
         <DateInput
@@ -159,7 +172,6 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
           value={date}
           onChange={(value) => {
             setDate(value);
-            setPaid(Boolean(value));
             clearFieldError("date");
             clearFieldError("walletId");
           }}

@@ -11,6 +11,7 @@ import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
+import DueDateField from "../DueDateField/DueDateField";
 import MemberField from "../MemberField/MemberField";
 
 import "./ExpenseForm.css";
@@ -27,6 +28,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const [name, setName] = useState(initial?.name || "");
   const [amount, setAmount] = useState(initial?.amount ?? 0);
   const [date, setDate] = useState(initial?.date ? toDateInputValue(initial.date) : "");
+  const [dueDate, setDueDate] = useState(initial?.dueDate ? toDateInputValue(initial.dueDate) : "");
   const [paid, setPaid] = useState(initial?.paid ?? false);
   const [paymentMethodId, setPaymentMethodId] = useState<number | "">(initial?.paymentMethodId || "");
   const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string; kind?: "immediate" | "invoice" | "investment" }[]>([]);
@@ -97,6 +99,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       name: name.trim(),
       amount,
       date: isInvoice ? null : (date ? date : null),
+      dueDate: isInvoice ? undefined : (dueDate ? dueDate : null),
       walletId: null,
       paymentMethodId: paymentMethodId === "" ? null : paymentMethodId,
       purchasedAt: isInvoice ? purchasedAt : (initial?.purchasedAt ?? null),
@@ -253,6 +256,16 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
           </div>
         </>
       ) : (
+      <>
+      <DueDateField
+        id="expense-due-date"
+        value={dueDate}
+        onChange={(value) => {
+          setDueDate(value);
+          clearFieldError("dueDate");
+        }}
+        error={fieldErrors.dueDate}
+      />
       <div className="form-field">
         <label htmlFor="expense-date">Data do pagamento</label>
         <DateInput
@@ -260,7 +273,6 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
           value={date}
           onChange={(value) => {
             setDate(value);
-            setPaid(Boolean(value));
             clearFieldError("date");
             clearFieldError("paymentMethodId");
           }}
@@ -268,6 +280,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         />
         {fieldErrors.date && <span className="field-error">{fieldErrors.date}</span>}
       </div>
+      </>
       )}
 
       <div className="form-field">

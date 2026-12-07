@@ -1,11 +1,11 @@
 .due-card {
   background: var(--bg-card);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 10px 12px;
   border: 1px solid var(--border-color);
   border-left: 3px solid var(--text-secondary);
   box-shadow: var(--shadow-sm);
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .due-card.past-due {
   border-left-color: #f87171;
@@ -23,18 +23,29 @@
   border-left-color: #34d399;
   opacity: 0.6;
 }
-.due-card-header {
+.due-card-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 12px;
+  min-width: 0;
 }
+
+.due-card-line + .due-card-line {
+  margin-top: 4px;
+}
+
+.due-card-meta {
+  justify-content: flex-start;
+  gap: 12px;
+}
+
 .due-card-name-wrapper {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
 }
 
 .invoice-chip {
@@ -50,11 +61,27 @@
   white-space: nowrap;
 }
 .due-card-name {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.due-card-context {
+  color: var(--text-secondary);
+  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.due-card-due {
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 .due-card.due-expense .due-icon {
   color: var(--error-color);
@@ -62,20 +89,9 @@
 .due-card.due-income .due-icon {
   color: var(--success-color);
 }
-.due-card-info {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-.due-card-label {
-  font-size: 13px;
-  color: var(--text-secondary);
-}
 .due-card-value {
   font-size: 14px;
   color: var(--text-primary);
-  font-weight: 500;
+  font-weight: 650;
 }
 

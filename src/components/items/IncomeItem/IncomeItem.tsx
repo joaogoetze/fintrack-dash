@@ -8,6 +8,7 @@ import { getDueStatus } from "../../../utils/dueStatus";
 import { formatCurrency, formatDate } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 import PaymentModal, { type PaymentConfirm } from "../../ui/PaymentModal/PaymentModal";
 import StatusChip from "../../ui/StatusChip/StatusChip";
@@ -74,8 +75,8 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
   };
 
   const deleteMessage = income.paid
-    ? `O valor de ${formatCurrency(income.amount)} será subtraído da carteira. Deseja excluir esta receita?`
-    : "Deseja excluir esta receita?";
+    ? `Deseja excluir a receita "${income.name}"? O valor de ${formatCurrency(income.amount)} será subtraído da carteira.`
+    : `Deseja excluir a receita "${income.name}"?`;
 
   const status = getDueStatus(income);
 
@@ -91,17 +92,19 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
           <span className="item-label-mobile">Valor:</span>
           <span className="item-value">{formatCurrency(income.amount)}</span>
         </div>
-        <div className="item-cell item-date-cell">
-          <span className="item-label-mobile">Data:</span>
+        <div className="item-cell item-date-cell item-payment-cell">
+          <span className="item-label-mobile">Pagamento:</span>
           <span className="item-date">{formatDate(income.date) || "-"}</span>
         </div>
-        <div className="item-cell item-date-cell">
+        <div className="item-cell item-date-cell item-due-cell">
           <span className="item-label-mobile">Vencimento:</span>
           <span className="item-date">{formatDate(income.dueDate) || "-"}</span>
         </div>
         <div className="item-cell item-wallet-cell">
           <span className="item-label-mobile">Carteira:</span>
-          <span className="item-wallet">{income.walletName || "-"}</span>
+          <span className="item-wallet">
+            <DeletedEntityLabel name={income.walletName} deleted={income.walletDeleted} />
+          </span>
         </div>
         <div className="item-cell item-status-cell">
           <span className="item-label-mobile">Status:</span>

@@ -8,6 +8,7 @@ import { getDueStatus } from "../../../utils/dueStatus";
 import { formatDate, formatCurrency } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 import PaymentModal, { type PaymentConfirm } from "../../ui/PaymentModal/PaymentModal";
 import StatusChip from "../../ui/StatusChip/StatusChip";
@@ -94,10 +95,10 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
   );
 
   const deleteMessage = canDeleteLater
-    ? "Excluir só esta parcela, ou esta e as posteriores (também nos meses seguintes)?"
+    ? `Deseja excluir a despesa "${expense.name}"? Dá para excluir só esta parcela, ou esta e as posteriores.`
     : expense.paid
-      ? `O valor de ${formatCurrency(expense.amount)} será adicionado de volta à carteira. Deseja excluir esta despesa?`
-      : "Deseja excluir esta despesa?";
+      ? `Deseja excluir a despesa "${expense.name}"? O valor de ${formatCurrency(expense.amount)} volta para a carteira.`
+      : `Deseja excluir a despesa "${expense.name}"?`;
 
   const status = getDueStatus(expense);
 
@@ -108,37 +109,51 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
           <ArrowDownRight size={18} className="expense-icon" />
           <MemberAvatar memberId={expense.memberId} />
           <span className="item-name">{expense.name}</span>
-          {isInvoice && (
-            <span className="invoice-chip">
-              {expense.paymentMethodName
-                ? `Fatura ${expense.paymentMethodName}`
-                : "Fatura"}
-              {formatDate(expense.dueDate) ? ` · ${formatDate(expense.dueDate)}` : ""}
-            </span>
-          )}
         </div>
         <div className="item-cell item-value-cell">
           <span className="item-label-mobile">Valor:</span>
           <span className="item-value">{formatCurrency(expense.amount)}</span>
         </div>
-        <div className="item-cell item-date-cell">
-          <span className="item-label-mobile">Data:</span>
+        <div className="item-cell item-date-cell item-payment-cell">
+          <span className="item-label-mobile">Pagamento:</span>
           <span className="item-date">{formatDate(expense.date) || "-"}</span>
         </div>
-        <div className="item-cell item-date-cell">
+        <div className="item-cell item-date-cell item-due-cell">
           <span className="item-label-mobile">Vencimento:</span>
           <span className="item-date">{formatDate(expense.dueDate) || "-"}</span>
+          {isInvoice && (
+            <span className="invoice-chip">
+              {expense.paymentMethodName ? `Fatura ${expense.paymentMethodName}` : "Fatura"}
+            </span>
+          )}
         </div>
         <div className="item-cell item-wallet-cell">
           <span className="item-label-mobile">Método:</span>
           <span className="item-wallet">
-            {expense.paymentMethodName || expense.walletName || "-"}
-            {expense.destinationWalletName ? ` → ${expense.destinationWalletName}` : ""}
+            {expense.paymentMethodName ? (
+              <>
+                {expense.paymentMethodName}
+                {expense.destinationWalletName ? (
+                  <>
+                    {" → "}
+                    <DeletedEntityLabel
+                      name={expense.destinationWalletName}
+                      deleted={expense.destinationWalletDeleted}
+                      empty=""
+                    />
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <DeletedEntityLabel name={expense.walletName} deleted={expense.walletDeleted} />
+            )}
           </span>
         </div>
         <div className="item-cell item-category-cell">
           <span className="item-label-mobile">Categoria:</span>
-          <span className="item-category">{expense.categoryName || "-"}</span>
+          <span className="item-category">
+            <DeletedEntityLabel name={expense.categoryName} deleted={expense.categoryDeleted} />
+          </span>
         </div>
         <div className="item-cell item-status-cell">
           <span className="item-label-mobile">Status:</span>

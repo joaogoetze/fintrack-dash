@@ -6,10 +6,13 @@ interface ConfirmDialogProps {
   isOpen: boolean;
   title: string;
   message: string;
+  items?: string[];
+  note?: string;
   confirmText?: string;
   secondaryText?: string;
   cancelText?: string;
   danger?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onSecondary?: () => void;
   onClose: () => void;
@@ -19,10 +22,13 @@ function ConfirmDialog({
   isOpen,
   title,
   message,
+  items = [],
+  note,
   confirmText = "Confirmar",
   secondaryText,
   cancelText = "Cancelar",
   danger = true,
+  confirmDisabled = false,
   onConfirm,
   onSecondary,
   onClose,
@@ -30,7 +36,20 @@ function ConfirmDialog({
   return (
     <DynamicModal isOpen={isOpen} onClose={onClose} title={title}>
       <div className="confirm-dialog">
-        <p className="confirm-dialog-message">{message}</p>
+        <div className="confirm-dialog-copy">
+          <p className="confirm-dialog-message">{message}</p>
+          {items.length > 0 && (
+            <>
+              <p className="confirm-dialog-label">Vínculos</p>
+              <ul className="confirm-dialog-list">
+                {items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {note && <p className="confirm-dialog-message">{note}</p>}
+        </div>
         <div className="form-actions">
           <button type="button" className="btn-cancel" onClick={onClose}>
             {cancelText}
@@ -39,6 +58,7 @@ function ConfirmDialog({
             type="button"
             className={danger ? "btn-danger" : "btn-save"}
             onClick={onConfirm}
+            disabled={confirmDisabled}
           >
             {confirmText}
           </button>

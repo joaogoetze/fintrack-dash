@@ -1,48 +1,44 @@
-.month-slider {
-  padding: 4px 0;
-  width: 100%;
-  min-width: 0;
-  transition: opacity 0.2s ease;
+.month-stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-primary);
 }
 
-.month-slider.is-inactive {
+.month-stepper.is-inactive {
   opacity: 0.35;
 }
 
-.month-slider-track {
-  display: flex;
-  gap: 4px;
-  width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 4px 0;
-}
-
-
-.month-slider-track::-webkit-scrollbar {
-  display: none;
-}
-
-.month-item {
-  flex-shrink: 0;
-  padding: 6px 12px;
+.month-stepper-arrow {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 32px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 13px;
-  transition: all 0.2s ease;
 }
 
-.month-item:hover {
-  background: var(--hover-fill);
+.month-stepper-label {
+  padding: 0 4px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
-.month-item.active {
-  background: var(--brand-primary);
-  color: var(--on-brand);
-  font-weight: 500;
+.month-stepper-arrow:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--hover-fill);
+}
+
+.month-stepper-arrow:disabled {
+  cursor: default;
 }

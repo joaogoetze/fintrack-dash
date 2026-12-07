@@ -8,6 +8,7 @@ interface TotalCardProps {
   unpaidValue?: number;
   unpaidLabel?: string;
   isCurrency?: boolean;
+  loading?: boolean;
 }
 
 export default function TotalCard({
@@ -18,6 +19,7 @@ export default function TotalCard({
   unpaidValue,
   unpaidLabel = "A Pagar",
   isCurrency = true,
+  loading = false,
 }: TotalCardProps) {
   const formatarValor = (valor: number): string =>
     isCurrency
@@ -32,15 +34,15 @@ export default function TotalCard({
 
   if (!hasBreakdown) {
     return (
-      <div className="total-card">
+      <div className={`total-card${loading ? " is-loading" : ""}`}>
         <span className="total-card-label">{label}</span>
-        <span className="total-card-value">{formatarValor(value)}</span>
+        <span className="total-card-value">{loading ? "0" : formatarValor(value)}</span>
       </div>
     );
   }
 
   return (
-    <div className="total-card total-card-detailed">
+    <div className={`total-card total-card-detailed${loading ? " is-loading" : ""}`}>
       <div className="total-card-section total-card-primary">
         <span className="total-card-label">{label}</span>
         <span className="total-card-value">{formatarValor(value)}</span>
@@ -66,7 +68,7 @@ export default function TotalCard({
         <span className="total-card-subvalue text-unpaid">{formatarValor(unpaidValue || 0)}</span>
       </div>
 
-      {value > 0 && (
+      {!loading && value > 0 && (
         <div className="total-card-progress" title={`${progressPercent}% concluído`}>
           <div
             className="total-card-progress-bar"

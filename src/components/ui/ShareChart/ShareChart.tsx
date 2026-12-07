@@ -22,27 +22,53 @@ export type ShareSlice = {
   label: string;
   value: number;
   href?: string;
+  group?: string;
+  pending?: boolean;
+};
+
+export type ShareChartOption = {
+  value: string;
+  label: string;
 };
 
 interface ShareChartProps {
   title: string;
+  subtitle?: string;
   slices: ShareSlice[];
   empty: string;
   variant: "donut" | "pie";
   titleHref?: string;
   action?: { label: string; to: string };
+  options?: ShareChartOption[];
+  option?: string;
+  optionLabel?: string;
+  onOptionChange?: (value: string) => void;
 }
 
-function ShareChart({ title, slices, empty, variant, titleHref, action }: ShareChartProps) {
+function ShareChart({
+  title,
+  subtitle,
+  slices,
+  empty,
+  variant,
+  titleHref,
+  action,
+  options,
+  option,
+  optionLabel,
+  onOptionChange,
+}: ShareChartProps) {
   const [active, setActive] = useState<number | null>(null);
   const navigate = useNavigate();
   const open = (href?: string) => {
     if (href) navigate(href);
   };
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
-  const colored = slices.map((slice, index) => ({
+  const groups = [...new Set(slices.map((slice) => slice.group ?? slice.label))];
+  const groupColor = new Map(groups.map((group, index) => [group, COLORS[index % COLORS.length]]));
+  const colored = slices.map((slice) => ({
     ...slice,
-    color: COLORS[index % COLORS.length],
+    color: groupColor.get(slice.group ?? slice.label) ?? COLORS[0],
     percent: total > 0 ? Math.round((slice.value / total) * 100) : 0,
   }));
   const radius = 58;
@@ -75,10 +101,29 @@ function ShareChart({ title, slices, empty, variant, titleHref, action }: ShareC
   return (
     <section className="share-chart">
       <div className="share-chart-header">
-        {titleHref ? (
-          <Link to={titleHref} className="dashboard-section-title share-chart-title-link">{title}</Link>
-        ) : (
-          <h2 className="dashboard-section-title">{title}</h2>
+        <div className="share-chart-heading">
+          {titleHref ? (
+            <Link to={titleHref} className="dashboard-section-title share-chart-title-link">{title}</Link>
+          ) : (
+            <h2 className="dashboard-section-title">{title}</h2>
+          )}
+          {subtitle && <p className="share-chart-subtitle">{subtitle}</p>}
+        </div>
+        {options && options.length > 0 && (
+          <div className="share-chart-switch" role="radiogroup" aria-label={optionLabel ?? title}>
+            {options.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="radio"
+                aria-checked={option === item.value}
+                className={`share-chart-switch-btn${option === item.value ? " is-active" : ""}`}
+                onClick={() => onOptionChange?.(item.value)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         )}
         {action && (
           <Link to={action.to} className="share-chart-action">{action.label}</Link>
@@ -93,8 +138,8 @@ function ShareChart({ title, slices, empty, variant, titleHref, action }: ShareC
               <svg viewBox="0 0 160 160" className="share-chart-svg">
                 {arcs.map((arc, index) => (
                   <circle
-                    key={colored[index].label}
-                    className={`${active === index ? "is-on" : active === null ? "" : "is-dim"}${colored[index].href ? " is-link" : ""}`}
+                    key={`${colored[index].group ?? colored[index].label}-${colored[index].pending ? "pending" : "paid"}`}
+                    className={`${active === index ? "is-on" : active === null ? "" : "is-dim"}${colored[index].pending ? " is-pending" : ""}${colored[index].href ? " is-link" : ""}`}
                     cx="80"
                     cy="80"
                     r={radius}
@@ -126,7 +171,7 @@ function ShareChart({ title, slices, empty, variant, titleHref, action }: ShareC
                     cy="80"
                     r="72"
                     fill={colored[0].color}
-                    className={colored[0].href ? "is-link" : undefined}
+                    className={`${colored[0].pending ? "is-pending" : ""}${colored[0].href ? " is-link" : ""}`.trim() || undefined}
                     onMouseEnter={() => setActive(0)}
                     onClick={() => open(colored[0].href)}
                   >
@@ -134,10 +179,10 @@ function ShareChart({ title, slices, empty, variant, titleHref, action }: ShareC
                   </circle>
                 ) : wedges.map((wedge, index) => (
                   <path
-                    key={colored[index].label}
+                    key={`${colored[index].group ?? colored[index].label}-${colored[index].pending ? "pending" : "paid"}`}
                     d={wedge.path}
                     fill={colored[index].color}
-                    className={`${active === index ? "is-on" : active === null ? "" : "is-dim"}${colored[index].href ? " is-link" : ""}`}
+                    className={`${active === index ? "is-on" : active === null ? "" : "is-dim"}${colored[index].pending ? " is-pending" : ""}${colored[index].href ? " is-link" : ""}`}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => open(colored[index].href)}
                   >
@@ -150,12 +195,17 @@ function ShareChart({ title, slices, empty, variant, titleHref, action }: ShareC
           <ul className="share-chart-legend">
             {colored.map((slice, index) => (
               <li
-                key={slice.label}
-                className={`${active === index ? "is-active" : active === null ? "" : "is-dim"}${slice.href ? " is-link" : ""}`}
+                key={`${slice.group ?? slice.label}-${index}`}
+                className={`${active === index ? "is-active" : active === null ? "" : "is-dim"}${slice.pending ? " is-pending" : ""}${slice.href ? " is-link" : ""}`}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => open(slice.href)}
               >
-                <span className="share-chart-swatch" style={{ background: slice.color }} />
+                <span
+                  className={`share-chart-swatch${slice.pending ? " is-pending" : ""}`}
+                  style={slice.pending
+                    ? { borderColor: slice.color }
+                    : { background: slice.color }}
+                />
                 <span className="share-chart-label">{slice.label}</span>
                 <span className="share-chart-value">
                   {formatCurrency(slice.value)} · {slice.percent}%

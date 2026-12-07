@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { useMonthStore } from "../../../stores/monthStore";
-import { generateMonths, getShortMonthName, keyToDate } from "../../../utils/monthUtils";
+import { keyToDate, shiftMonth } from "../../../utils/monthUtils";
 
 import "./MonthSlider.css";
 
@@ -12,45 +12,32 @@ interface MonthSliderProps {
 function MonthSlider({ inactive = false }: MonthSliderProps) {
   const activeMonth = useMonthStore((state) => state.activeMonth);
   const setActiveMonth = useMonthStore((state) => state.setActiveMonth);
-  const sliderRef = useRef<HTMLDivElement | null>(null);
-
-  const start = new Date();
-  start.setMonth(start.getMonth() - 12);
-  const months = generateMonths(start, 25);
-
-  useEffect(() => {
-    if (sliderRef.current) {
-      const activeEl = sliderRef.current.querySelector(".month-item.active") as HTMLElement | null;
-      if (activeEl) {
-        activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      }
-    }
-  }, [activeMonth]);
+  const label = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" })
+    .format(keyToDate(activeMonth))
+    .replace(" de ", " ")
+    .replace(/^\p{L}/u, (letter) => letter.toUpperCase());
 
   return (
-    <div className={`month-slider${inactive ? " is-inactive" : ""}`}>
-      <div className="month-slider-track" ref={sliderRef}>
-        {months.map((month) => {
-          const isActive = month === activeMonth;
-          const date = keyToDate(month);
-          const year = date.getFullYear();
-          const currentYear = new Date().getFullYear();
-          const label = year !== currentYear
-            ? `${getShortMonthName(month)} ${year}`
-            : getShortMonthName(month);
-
-          return (
-            <button
-              key={month}
-              className={`month-item${isActive ? " active" : ""}`}
-              onClick={() => setActiveMonth(month)}
-              type="button"
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+    <div className={`month-stepper${inactive ? " is-inactive" : ""}`}>
+      <button
+        type="button"
+        className="month-stepper-arrow"
+        aria-label="Mês anterior"
+        disabled={inactive}
+        onClick={() => setActiveMonth(shiftMonth(activeMonth, -1))}
+      >
+        <ChevronLeft size={18} strokeWidth={2} />
+      </button>
+      <span className="month-stepper-label">{label}</span>
+      <button
+        type="button"
+        className="month-stepper-arrow"
+        aria-label="Próximo mês"
+        disabled={inactive}
+        onClick={() => setActiveMonth(shiftMonth(activeMonth, 1))}
+      >
+        <ChevronRight size={18} strokeWidth={2} />
+      </button>
     </div>
   );
 }

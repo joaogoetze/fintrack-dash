@@ -26,7 +26,7 @@ html[data-theme="dark"] {
 
 html[data-theme="light"] {
   color-scheme: light;
-  --bg-primary: #eef4ef;
+  --bg-primary: #d5e0d7;
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
   --bg-input: #eef4ef;
@@ -36,7 +36,7 @@ html[data-theme="light"] {
   --brand-primary-hover: #3f7549;
   --brand-secondary: #8fbe96;
   --on-brand: #ffffff;
-  --border-color: #d4e5d6;
+  --border-color: #b7cbb9;
   --hover-fill: rgba(47, 74, 54, 0.06);
   --divider: #d4e5d6;
   --error-color: #dc2626;
@@ -59,8 +59,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-#root {
-  min-height: 100vh;
+.entity-deleted {
+  color: var(--text-secondary);
 }
 
 /* Page Layout */
@@ -103,6 +103,15 @@ body {
   width: 100%;
 }
 
+.dashboard-summary-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 88px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
 .dashboard-charts {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -138,9 +147,12 @@ body {
 }
 
 .estimate-gauge {
-  position: relative;
   width: 260px;
   margin: 0 auto 8px;
+}
+
+.estimate-gauge-arc {
+  position: relative;
 }
 
 .estimate-gauge-svg {
@@ -179,9 +191,31 @@ body {
   text-align: center;
 }
 
+.estimate-gauge-alert,
+.estimate-overflow {
+  color: var(--error-color);
+  font-weight: 600;
+}
+
+.estimate-gauge-alert {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.estimate-overflow {
+  margin: -2px 0 8px;
+  font-size: 12px;
+}
+
 .estimate-gauge-percent {
   font-size: 13px;
   color: var(--text-secondary);
+}
+
+.estimate-gauge-percent.over {
+  color: var(--error-color);
+  font-weight: 600;
 }
 
 .estimate-gauge-spent {

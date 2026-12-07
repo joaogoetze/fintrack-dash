@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { WalletDeleteImpact } from "../utils/deleteImpact";
+
 import { 
   walletSchema, 
   createWalletSchema, 
@@ -30,4 +32,16 @@ export function updateWallet(id: number, data: UpdateWalletInput): Promise<Walle
 
 export function deleteWallet(id: number): Promise<void> {
     return api.delete(`/wallets/${id}`);
+}
+
+const walletDeleteImpactSchema = z.object({
+  paymentMethods: z.number(),
+  incomes: z.number(),
+  expenses: z.number(),
+  recurring: z.number(),
+  transfers: z.number(),
+});
+
+export function getWalletDeleteImpact(id: number): Promise<WalletDeleteImpact> {
+  return api.get(`/wallets/${id}/impact`, walletDeleteImpactSchema);
 }

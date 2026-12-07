@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 
-import type { CreateRecurringTransactionInput, RecurringTransaction } from "../../../types";
+import type { CreateRecurringTransactionInput, RecurringTransaction, UpdateRecurringTransactionInput } from "../../../types";
 
 import { getCategories } from "../../../api/categories";
 import { getPaymentMethods } from "../../../api/paymentMethods";
-import { getWallets } from "../../../api/wallets";
 import { createRecurringTransaction, updateRecurringTransaction } from "../../../api/recurringTransactions";
+import { getWallets } from "../../../api/wallets";
 import {
   createRecurringTransactionSchema,
   updateRecurringTransactionSchema,
 } from "../../../types";
 import { todayLocal } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
+import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import MonthField from "../../ui/MonthField/MonthField";
 import SelectField from "../../ui/SelectField/SelectField";
@@ -45,6 +46,8 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
   const [wallets, setWallets] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingUpdate, setPendingUpdate] = useState<UpdateRecurringTransactionInput | null>(null);
 
   useEffect(() => {
     const loadCategories = async () => {
@@ -77,6 +80,36 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
       delete next[field];
       return next;
     });
+  };
+
+  const snapshotChanged = (current: RecurringTransaction) => {
+    const match = current.dueDate?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const initialDay = match ? parseInt(match[3], 10) : null;
+    const nextCategory = type === "expense" && categoryId !== "" ? categoryId : null;
+    const nextMethod = type === "expense" && paymentMethodId !== "" ? paymentMethodId : null;
+    const nextWallet = type === "income" && walletId !== "" ? walletId : null;
+    return Number(current.amount) !== Number(amount)
+      || initialDay !== Number(dueDay)
+      || (type === "expense" && (current.categoryId ?? null) !== nextCategory)
+      || (type === "expense" && (current.paymentMethodId ?? null) !== nextMethod)
+      || (type === "income" && (current.walletId ?? null) !== nextWallet);
+  };
+
+  const save = async (payload: CreateRecurringTransactionInput | UpdateRecurringTransactionInput) => {
+    setLoading(true);
+    try {
+      if (isEdit && initial) {
+        await updateRecurringTransaction(initial.id, payload as UpdateRecurringTransactionInput);
+      } else {
+        await createRecurringTransaction(payload as CreateRecurringTransactionInput);
+      }
+      onSaved();
+      onClose();
+    } catch (err) {
+      toastApiError(err, "Erro ao salvar recorrente");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -127,23 +160,16 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
       return;
     }
 
-    setLoading(true);
-    try {
-      if (isEdit && initial) {
-        await updateRecurringTransaction(initial.id, result.data);
-      } else {
-        await createRecurringTransaction(result.data as CreateRecurringTransactionInput);
-      }
-      onSaved();
-      onClose();
-    } catch (err) {
-      toastApiError(err, "Erro ao salvar recorrente");
-    } finally {
-      setLoading(false);
+    if (isEdit && initial && snapshotChanged(initial)) {
+      setPendingUpdate(result.data as UpdateRecurringTransactionInput);
+      setConfirmOpen(true);
+      return;
     }
+    await save(result.data);
   };
 
   return (
+    <>
     <form className="form" onSubmit={handleSubmit}>
       {!isEdit && (
         <div className="form-field">
@@ -309,6 +335,19 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
         </button>
       </div>
     </form>
+    <ConfirmDialog
+      isOpen={confirmOpen}
+      title="Salvar recorrente"
+      message={`Deseja salvar a recorrente "${name.trim()}"? Os lançamentos já gerados permanecem. Só os meses ainda não abertos usam o template novo.`}
+      confirmText="Salvar"
+      onConfirm={() => {
+        if (!pendingUpdate) return;
+        setConfirmOpen(false);
+        void save(pendingUpdate);
+      }}
+      onClose={() => setConfirmOpen(false)}
+    />
+    </>
   );
 }
 

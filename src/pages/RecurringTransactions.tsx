@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { RecurringTransaction } from "../types";
 
@@ -6,6 +6,7 @@ import { getRecurringTransactions } from "../api/recurringTransactions";
 import RecurringTransactionForm from "../components/forms/RecurringTransactionForm/RecurringTransactionForm";
 import RecurringTransactionItem from "../components/items/RecurringTransactionItem/RecurringTransactionItem";
 import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
+import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
 import PrimaryButton from "../components/ui/PrimaryButton/PrimaryButton";
 import TotalCard from "../components/ui/TotalCard/TotalCard";
 import { useAuthStore } from "../stores/authStore";
@@ -17,31 +18,39 @@ export function RecurringTransactions() {
   const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
   const [items, setItems] = useState<RecurringTransaction[]>([]);
   const [netAmount, setNetAmount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const scopeKey = String(activeWorkspaceId ?? "");
+  const requestKey = `${scopeKey}:${reloadKey}`;
+  const loading = loadedKey === null || !loadedKey.startsWith(`${scopeKey}:`);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<RecurringTransaction | undefined>(undefined);
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await getRecurringTransactions();
-      setItems(res.recurringTransactions);
-      setNetAmount(res.netAmount);
-    } catch (err) {
-      toastApiError(err, "Erro ao carregar transações recorrentes");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const reload = () => setReloadKey((key) => key + 1);
 
   useEffect(() => {
-    loadData();
-  }, [loadData, activeWorkspaceId]);
+    let cancelled = false;
+    getRecurringTransactions()
+      .then((res) => {
+        if (cancelled) return;
+        setItems(res.recurringTransactions);
+        setNetAmount(res.netAmount);
+        setLoadedKey(requestKey);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        toastApiError(err, "Erro ao carregar transações recorrentes");
+        setLoadedKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [requestKey]);
 
   return (
     <div className="page-container">
       <div className="page-header with-total">
-        <TotalCard label="Saldo das recorrentes" value={netAmount} />
+        <TotalCard label="Saldo das recorrentes" value={netAmount} loading={loading} />
         <PrimaryButton
           buttonText="+ Recorrente"
           onClick={() => {
@@ -59,19 +68,19 @@ export function RecurringTransactions() {
         <RecurringTransactionForm
           initial={editing}
           onClose={() => setIsModalOpen(false)}
-          onSaved={loadData}
+          onSaved={reload}
         />
       </DynamicModal>
 
       <div className="recurring-list-section">
         {loading ? (
-          <div className="empty-state">Carregando transações recorrentes...</div>
+          <ListSkeleton />
         ) : items.length > 0 ? (
           items.map((tx: RecurringTransaction) => (
             <RecurringTransactionItem
               key={tx.id}
               transaction={tx}
-              onUpdate={loadData}
+              onUpdate={reload}
               onEdit={(item) => {
                 setEditing(item);
                 setIsModalOpen(true);
