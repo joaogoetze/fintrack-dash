@@ -25,6 +25,7 @@ export const createRecurringTransactionSchema = recurringTransactionSchema
   .extend({
     startDate: z.string().date("Data de início inválida"),
     dueDate: z.string().date("Data de vencimento inválida").nullable().optional(),
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     memberId: z.number("Selecione um membro"),
   });
 
@@ -35,6 +36,7 @@ export const updateRecurringTransactionSchema = recurringTransactionSchema
   .extend({
     startDate: z.string().date("Data de início inválida").optional(),
     dueDate: z.string().date("Data de vencimento inválida").nullable().optional(),
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     memberId: z.number("Selecione um membro"),
   });
 

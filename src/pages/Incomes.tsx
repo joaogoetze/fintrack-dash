@@ -24,9 +24,6 @@ function Incomes() {
     const requestKey = `${scopeKey}:${reloadKey}`;
     const loading = loadedKey === null || !loadedKey.startsWith(`${scopeKey}:`);
     const [incomes, setIncomes] = useState<Income[]>([]);
-    const [total, setTotal] = useState(0);
-    const [totalPaid, setTotalPaid] = useState(0);
-    const [totalUnpaid, setTotalUnpaid] = useState(0);
     const [wallets, setWallets] = useState<Wallet[]>([]);
     const [selectedWalletId, setSelectedWalletId] = useState<number | "">("");
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -42,9 +39,6 @@ function Incomes() {
                 const [incomesResult, walletsResult] = results;
                 if (incomesResult.status === "fulfilled") {
                     setIncomes(incomesResult.value.incomes);
-                    setTotal(incomesResult.value.total);
-                    setTotalPaid(incomesResult.value.totalPaid ?? 0);
-                    setTotalUnpaid(incomesResult.value.totalUnpaid ?? 0);
                 } else {
                     toastApiError(incomesResult.reason, "Erro ao carregar receitas");
                 }
@@ -69,17 +63,19 @@ function Incomes() {
         effectiveWalletId === ""
             ? incomes
             : incomes.filter((income) => income.walletId === effectiveWalletId);
+    const filteredTotal = filteredIncomes.reduce((sum, income) => sum + income.amount, 0);
+    const filteredPaid = filteredIncomes.reduce((sum, income) => sum + (income.paid ? income.amount : 0), 0);
 
     return (
         <div className="page-container">
       <div className="page-header with-total">
         <TotalCard
           label="Total Previsto"
-          value={total}
+          value={filteredTotal}
           loading={loading}
-          paidValue={totalPaid}
+          paidValue={filteredPaid}
           paidLabel="Recebido"
-          unpaidValue={totalUnpaid}
+          unpaidValue={filteredTotal - filteredPaid}
           unpaidLabel="A Receber"
         />
         <div className="page-header-actions">

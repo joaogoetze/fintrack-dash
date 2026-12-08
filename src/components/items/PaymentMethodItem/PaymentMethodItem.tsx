@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { PaymentMethod } from "../../../types";
 
 import { deletePaymentMethod } from "../../../api/paymentMethods";
-import { toastApiError } from "../../../utils/toast";
+import { toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 
@@ -18,16 +18,25 @@ interface PaymentMethodItemProps {
 
 function PaymentMethodItem({ method, onUpdate, onEdit }: PaymentMethodItemProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [removed, setRemoved] = useState(false);
 
-  const handleDelete = async () => {
-    try {
-      await deletePaymentMethod(method.id);
-      setIsDeleteModalOpen(false);
-      onUpdate?.();
-    } catch (err) {
-      toastApiError(err, "Erro ao excluir método de pagamento");
-    }
+  const handleDelete = () => {
+    setIsDeleteModalOpen(false);
+    setRemoved(true);
+    toastWithUndo("Método de pagamento excluído", async () => {
+      setRemoved(false);
+    }, async () => {
+      try {
+        await deletePaymentMethod(method.id);
+        onUpdate?.();
+      } catch (err) {
+        setRemoved(false);
+        throw err;
+      }
+    });
   };
+
+  if (removed) return null;
 
   return (
     <>
@@ -37,8 +46,8 @@ function PaymentMethodItem({ method, onUpdate, onEdit }: PaymentMethodItemProps)
             <CreditCard size={20} />
           </div>
           <MemberAvatar memberId={method.walletMemberId} />
-          <div>
-            <div className="payment-method-name">
+          <div className="payment-method-text">
+            <div className="payment-method-name" title={method.name}>
               {method.name}
               {method.kind === "invoice" && <span className="payment-method-wallet"> · Fatura</span>}
               {method.kind === "investment" && <span className="payment-method-wallet"> · Investimento</span>}

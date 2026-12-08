@@ -2,11 +2,11 @@ import { useState, useEffect } from "react";
 
 import type { Income, CreateIncomeInput, UpdateIncomeInput } from "../../../types";
 
-import { createIncome, updateIncome } from "../../../api/incomes";
+import { createIncome, deleteIncome, updateIncome } from "../../../api/incomes";
 import { getWallets } from "../../../api/wallets";
 import { createIncomeSchema, updateIncomeSchema } from "../../../types";
 import { toDateInputValue } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
@@ -33,6 +33,8 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
   const [walletId, setWalletId] = useState<number | "">(initial?.walletId || "");
   const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
   const [wallets, setWallets] = useState<{ id: number; name: string }[]>([]);
+  const [membersReady, setMembersReady] = useState(false);
+  const [walletsReady, setWalletsReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -41,6 +43,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
       try {
         const { wallets } = await getWallets();
         setWallets(wallets);
+        setWalletsReady(true);
       } catch (err) {
         toastApiError(err, "Erro ao carregar carteiras");
       }
@@ -57,11 +60,18 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
     });
   };
 
+  const optionsReady = membersReady && walletsReady;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!optionsReady) return;
     setFieldErrors({});
 
-    if ((date || paid) && !walletId) {
+    if (paid && !date) {
+      setFieldErrors({ date: "Escolha a data do recebimento" });
+      return;
+    }
+    if (date && !walletId) {
       setFieldErrors({ walletId: "Carteira é obrigatória para receitas recebidas" });
       return;
     }
@@ -75,7 +85,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
       walletId: walletId === "" ? null : walletId,
       paymentMethodId: null,
       recurringTransactionId: initial?.recurringTransactionId ?? null,
-      paid: Boolean(date) || paid,
+      paid: Boolean(date),
       memberId: memberId === "" ? undefined : memberId,
     };
 
@@ -94,14 +104,31 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
 
     setLoading(true);
     try {
-      if (isEdit && initial) {
-        await updateIncome(initial.id, result.data as UpdateIncomeInput);
-      } else {
-        await createIncome(result.data as CreateIncomeInput);
-      }
+      const snapshot = initial;
+      const saved = snapshot
+        ? await updateIncome(snapshot.id, result.data as UpdateIncomeInput)
+        : await createIncome(result.data as CreateIncomeInput);
 
       onSaved();
       onClose();
+      toastWithUndo("Receita salva", async () => {
+        if (snapshot) {
+          await updateIncome(snapshot.id, {
+            id: snapshot.id,
+            name: snapshot.name,
+            amount: snapshot.amount,
+            date: snapshot.date,
+            dueDate: snapshot.dueDate,
+            walletId: snapshot.walletId,
+            paid: snapshot.paid,
+            memberId: snapshot.memberId ?? (result.data as UpdateIncomeInput).memberId,
+            recurringTransactionId: snapshot.recurringTransactionId,
+          });
+        } else {
+          await deleteIncome(saved.id);
+        }
+        onSaved();
+      });
     } catch (err) {
       toastApiError(err, "Erro ao salvar receita");
     } finally {
@@ -138,6 +165,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         }}
         error={fieldErrors.memberId}
         defaultToCurrentUser={!isEdit}
+        onReady={setMembersReady}
       />
 
       <div className="form-field">
@@ -172,6 +200,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
           value={date}
           onChange={(value) => {
             setDate(value);
+            setPaid(Boolean(value));
             clearFieldError("date");
             clearFieldError("walletId");
           }}
@@ -190,6 +219,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         <SelectField
           id="income-wallet"
           value={walletId}
+          disabled={!walletsReady}
           onChange={(e) => {
             const value = e.target.value === "" ? "" : Number(e.target.value);
             setWalletId(value);
@@ -215,18 +245,22 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
               const checked = e.target.checked;
               setPaid(checked);
               if (!checked) setDate("");
+              clearFieldError("date");
               clearFieldError("walletId");
             }}
           />
           Recebido
         </label>
+        <span className="field-hint">
+          Preencher a data marca como recebida. Desmarcar apaga a data. Sem data, fica pendente e a data fica no vencimento.
+        </span>
       </div>
 
       <div className="form-actions">
         <button type="button" className="btn-cancel" onClick={onClose}>
           Cancelar
         </button>
-        <button type="submit" className="btn-save" disabled={loading}>
+        <button type="submit" className="btn-save" disabled={loading || !optionsReady}>
           {loading ? "Salvando..." : "Salvar"}
         </button>
       </div>

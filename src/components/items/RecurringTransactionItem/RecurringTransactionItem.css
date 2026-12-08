@@ -96,6 +96,7 @@
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-primary);
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

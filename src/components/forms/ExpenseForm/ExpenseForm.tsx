@@ -3,11 +3,11 @@ import { useState, useEffect } from "react";
 import type { Expense, CreateExpenseInput, UpdateExpenseInput } from "../../../types";
 
 import { getCategories } from "../../../api/categories";
-import { createExpense, updateExpense } from "../../../api/expenses";
+import { createExpense, deleteExpense, updateExpense } from "../../../api/expenses";
 import { getPaymentMethods } from "../../../api/paymentMethods";
 import { createExpenseSchema, updateExpenseSchema } from "../../../types";
 import { toDateInputValue } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
@@ -37,6 +37,9 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const [categoryId, setCategoryId] = useState<number | "">(initial?.categoryId || "");
   const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  const [membersReady, setMembersReady] = useState(false);
+  const [methodsReady, setMethodsReady] = useState(false);
+  const [categoriesReady, setCategoriesReady] = useState(false);
   const id = initial?.id || null;
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -46,6 +49,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       try {
         const { paymentMethods } = await getPaymentMethods();
         setPaymentMethods(paymentMethods);
+        setMethodsReady(true);
       } catch (err) {
         toastApiError(err, "Erro ao carregar métodos de pagamento");
       }
@@ -53,6 +57,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       try {
         const { categories } = await getCategories();
         setCategories(categories);
+        setCategoriesReady(true);
       } catch (err) {
         toastApiError(err, "Erro ao carregar categorias");
       }
@@ -71,12 +76,18 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
 
   const selectedMethod = paymentMethods.find((method) => method.id === paymentMethodId);
   const isInvoice = selectedMethod?.kind === "invoice" && !isEdit;
+  const optionsReady = membersReady && methodsReady && categoriesReady;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!optionsReady) return;
     setFieldErrors({});
 
-    if (!isInvoice && (date || paid) && !paymentMethodId) {
+    if (!isInvoice && paid && !date) {
+      setFieldErrors({ date: "Escolha a data do pagamento" });
+      return;
+    }
+    if (!isInvoice && date && !paymentMethodId) {
       setFieldErrors({ paymentMethodId: "Método de pagamento é obrigatório para despesas pagas" });
       return;
     }
@@ -106,7 +117,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       installmentCount: isInvoice ? installmentCountValue : 1,
       categoryId: categoryId === "" ? null : categoryId,
       recurringTransactionId: initial?.recurringTransactionId ?? null,
-      paid: isInvoice ? false : Boolean(date) || paid,
+      paid: isInvoice ? false : Boolean(date),
       memberId: memberId === "" ? undefined : memberId,
     };
 
@@ -126,14 +137,34 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
 
     setLoading(true);
     try {
-      if (isEdit && initial) {
-        await updateExpense(initial.id, result.data as UpdateExpenseInput);
-      } else {
-        await createExpense(result.data as CreateExpenseInput);
-      }
+      const snapshot = initial;
+      const saved = snapshot
+        ? await updateExpense(snapshot.id, result.data as UpdateExpenseInput)
+        : await createExpense(result.data as CreateExpenseInput);
 
       onSaved();
       onClose();
+      toastWithUndo("Despesa salva", async () => {
+        if (snapshot) {
+          await updateExpense(snapshot.id, {
+            id: snapshot.id,
+            name: snapshot.name,
+            amount: snapshot.amount,
+            date: snapshot.date,
+            dueDate: snapshot.dueDate,
+            paymentMethodId: snapshot.paymentMethodId,
+            purchasedAt: snapshot.purchasedAt,
+            installmentCount: snapshot.installmentCount,
+            categoryId: snapshot.categoryId,
+            paid: snapshot.paid,
+            memberId: snapshot.memberId ?? (result.data as UpdateExpenseInput).memberId,
+            recurringTransactionId: snapshot.recurringTransactionId,
+          });
+        } else {
+          await deleteExpense(saved.id);
+        }
+        onSaved();
+      });
     } catch (err) {
       toastApiError(err, "Erro ao salvar despesa");
     } finally {
@@ -170,6 +201,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         }}
         error={fieldErrors.memberId}
         defaultToCurrentUser={!isEdit}
+        onReady={setMembersReady}
       />
 
       <div className="form-field">
@@ -197,6 +229,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         <SelectField
           id="expense-method"
           value={paymentMethodId}
+          disabled={!methodsReady}
           onChange={(e) => {
             const value = e.target.value === "" ? "" : Number(e.target.value);
             const next = paymentMethods.find((method) => method.id === value);
@@ -273,6 +306,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
           value={date}
           onChange={(value) => {
             setDate(value);
+            setPaid(Boolean(value));
             clearFieldError("date");
             clearFieldError("paymentMethodId");
           }}
@@ -288,6 +322,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         <SelectField
           id="expense-category"
           value={categoryId}
+          disabled={!categoriesReady}
           onChange={(e) => {
             const value = e.target.value === "" ? "" : Number(e.target.value);
             setCategoryId(value);
@@ -315,11 +350,15 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
               const checked = e.target.checked;
               setPaid(checked);
               if (!checked) setDate("");
+              clearFieldError("date");
               clearFieldError("paymentMethodId");
             }}
           />
           Pago
         </label>
+        <span className="field-hint">
+          Preencher a data marca como paga. Desmarcar apaga a data. Sem data, fica pendente e a data fica no vencimento.
+        </span>
       </div>
       )}
 
@@ -327,7 +366,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         <button type="button" className="btn-cancel" onClick={onClose}>
           Cancelar
         </button>
-        <button type="submit" className="btn-save" disabled={loading}>
+        <button type="submit" className="btn-save" disabled={loading || !optionsReady}>
           {loading ? "Salvando..." : "Salvar"}
         </button>
       </div>

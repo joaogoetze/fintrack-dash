@@ -6,6 +6,7 @@ import type { Expense, Summary, DueTransaction, Wallet } from "../types";
 import { getDashboard } from "../api/dashboard";
 import DueTransactionItem from "../components/items/DueTransactionItem/DueTransactionItem";
 import BalanceHero from "../components/ui/BalanceHero/BalanceHero";
+import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
 import ShareChart, { type ShareSlice } from "../components/ui/ShareChart/ShareChart";
 import { useAuthStore } from "../stores/authStore";
 import { useMonthStore } from "../stores/monthStore";
@@ -82,7 +83,14 @@ function Dashboard() {
     return (
         <div className="page-container">
             {summaryState === "loading" && (
-                <p className="dashboard-summary-status">Carregando…</p>
+                <div className="dashboard-skeleton" aria-hidden="true">
+                    <div className="dashboard-skeleton-hero" />
+                    <div className="dashboard-skeleton-charts">
+                        <div className="dashboard-skeleton-card" />
+                        <div className="dashboard-skeleton-card" />
+                    </div>
+                    <ListSkeleton rows={4} />
+                </div>
             )}
             {summaryState === "error" && (
                 <div className="dashboard-summary-status">
@@ -98,10 +106,13 @@ function Dashboard() {
                     received={summary.paidIncome}
                     paid={summary.paidExpenses}
                     confirmed={summary.confirmedBalance}
+                    plannedIncome={summary.materializedRecurringIncome}
+                    plannedExpenses={summary.materializedRecurringExpenses + summary.categoryEstimates.reduce((sum, item) => sum + item.cap, 0)}
+                    projected={summary.projectedBalance}
                 />
             )}
 
-            <div className="dashboard-charts">
+            {summaryState === "ready" && <div className="dashboard-charts">
                 <ShareChart
                     key={categoryView}
                     title="Gastos por categoria"
@@ -125,9 +136,9 @@ function Dashboard() {
                     variant="pie"
                     action={{ label: "Ver carteiras", to: "/wallets" }}
                 />
-            </div>
+            </div>}
 
-            {(dueTransactions.length > 0 || (summary && summary.categoryEstimates.length > 0)) && (
+            {summaryState === "ready" && (dueTransactions.length > 0 || (summary && summary.categoryEstimates.length > 0)) && (
             <div className="dashboard-lists">
                 {dueTransactions.length > 0 && (
                 <section className="dashboard-dues">

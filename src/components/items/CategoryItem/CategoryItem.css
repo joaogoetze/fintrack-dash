@@ -52,6 +52,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 .category-icon {
   color: var(--brand-primary);
@@ -64,4 +65,8 @@
   font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

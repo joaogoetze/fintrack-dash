@@ -2,9 +2,9 @@ import { useState } from "react";
 
 import type { Category } from "../../../types";
 
-import { createCategory, setMonthEstimate as saveMonthEstimate, updateCategory } from "../../../api/categories";
+import { createCategory, deleteCategory, setMonthEstimate as saveMonthEstimate, updateCategory } from "../../../api/categories";
 import { createCategorySchema, updateCategorySchema } from "../../../types";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 
 import "./CategoryForm.css";
@@ -69,11 +69,14 @@ function CategoryForm({ initial, activeMonth, hasMonthRow, monthAmount, onClose,
     setLoading(true);
 
     try {
-      const saved = isEdit && initial
-        ? await updateCategory(initial.id, result.data)
+      const snapshot = initial;
+      const previousMonth = openedMonthAmount;
+      const saved = snapshot
+        ? await updateCategory(snapshot.id, result.data)
         : await createCategory(result.data);
 
-      if (positiveAmount(monthEstimate) !== positiveAmount(openedMonthAmount)) {
+      const monthChanged = positiveAmount(monthEstimate) !== positiveAmount(previousMonth);
+      if (monthChanged) {
         await saveMonthEstimate(saved.id, {
           month: activeMonth,
           amount: monthEstimate > 0 ? monthEstimate : null,
@@ -82,7 +85,28 @@ function CategoryForm({ initial, activeMonth, hasMonthRow, monthAmount, onClose,
 
       onSaved();
       onClose();
+      toastWithUndo("Categoria salva", async () => {
+        if (snapshot) {
+          await updateCategory(snapshot.id, {
+            name: snapshot.name,
+            estimatedAmount: snapshot.estimatedAmount ?? null,
+          });
+          if (monthChanged) {
+            await saveMonthEstimate(snapshot.id, {
+              month: activeMonth,
+              amount: previousMonth > 0 ? previousMonth : null,
+            });
+          }
+        } else {
+          await deleteCategory(saved.id);
+        }
+        onSaved();
+      });
     } catch (err) {
+      if (err instanceof Error && err.message === "Já existe uma categoria com esse nome") {
+        setFieldErrors({ name: err.message });
+        return;
+      }
       toastApiError(err, "Erro ao salvar categoria");
     } finally {
       setLoading(false);

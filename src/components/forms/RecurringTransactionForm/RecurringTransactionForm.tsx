@@ -4,14 +4,14 @@ import type { CreateRecurringTransactionInput, RecurringTransaction, UpdateRecur
 
 import { getCategories } from "../../../api/categories";
 import { getPaymentMethods } from "../../../api/paymentMethods";
-import { createRecurringTransaction, updateRecurringTransaction } from "../../../api/recurringTransactions";
+import { createRecurringTransaction, deleteRecurringTransaction, updateRecurringTransaction } from "../../../api/recurringTransactions";
 import { getWallets } from "../../../api/wallets";
 import {
   createRecurringTransactionSchema,
   updateRecurringTransactionSchema,
 } from "../../../types";
 import { todayLocal } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import MonthField from "../../ui/MonthField/MonthField";
@@ -44,6 +44,10 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string }[]>([]);
   const [wallets, setWallets] = useState<{ id: number; name: string }[]>([]);
+  const [membersReady, setMembersReady] = useState(false);
+  const [categoriesReady, setCategoriesReady] = useState(false);
+  const [methodsReady, setMethodsReady] = useState(false);
+  const [walletsReady, setWalletsReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -54,18 +58,21 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
       try {
         const { categories } = await getCategories();
         setCategories(categories);
+        setCategoriesReady(true);
       } catch (err) {
         toastApiError(err, "Erro ao carregar categorias");
       }
       try {
         const { paymentMethods } = await getPaymentMethods();
         setPaymentMethods(paymentMethods);
+        setMethodsReady(true);
       } catch (err) {
         toastApiError(err, "Erro ao carregar métodos de pagamento");
       }
       try {
         const { wallets } = await getWallets();
         setWallets(wallets);
+        setWalletsReady(true);
       } catch (err) {
         toastApiError(err, "Erro ao carregar carteiras");
       }
@@ -98,13 +105,29 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
   const save = async (payload: CreateRecurringTransactionInput | UpdateRecurringTransactionInput) => {
     setLoading(true);
     try {
-      if (isEdit && initial) {
-        await updateRecurringTransaction(initial.id, payload as UpdateRecurringTransactionInput);
-      } else {
-        await createRecurringTransaction(payload as CreateRecurringTransactionInput);
-      }
+      const snapshot = initial;
+      const saved = snapshot
+        ? await updateRecurringTransaction(snapshot.id, payload as UpdateRecurringTransactionInput)
+        : await createRecurringTransaction(payload as CreateRecurringTransactionInput);
       onSaved();
       onClose();
+      toastWithUndo("Recorrente salva", async () => {
+        if (snapshot) {
+          await updateRecurringTransaction(snapshot.id, {
+            name: snapshot.name,
+            amount: snapshot.amount,
+            startDate: snapshot.startDate ?? undefined,
+            dueDate: snapshot.dueDate ?? undefined,
+            categoryId: snapshot.categoryId,
+            paymentMethodId: snapshot.paymentMethodId,
+            walletId: snapshot.walletId,
+            memberId: snapshot.memberId ?? (payload as UpdateRecurringTransactionInput).memberId,
+          });
+        } else {
+          await deleteRecurringTransaction(saved.id);
+        }
+        onSaved();
+      });
     } catch (err) {
       toastApiError(err, "Erro ao salvar recorrente");
     } finally {
@@ -112,22 +135,23 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
     }
   };
 
+  const optionsReady = membersReady && categoriesReady && methodsReady && walletsReady;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFieldErrors({});
+    if (!optionsReady) return;
 
     const day = Number(dueDay);
-    if (!Number.isInteger(day) || day < 1 || day > 31) {
-      setFieldErrors({ dueDate: "Informe um dia entre 1 e 31" });
-      return;
-    }
+    const dayError = !Number.isInteger(day) || day < 1 || day > 31
+      ? "Informe um dia entre 1 e 31"
+      : undefined;
 
     const formData = {
       type,
       name: name.trim(),
       amount,
       startDate: startMonth ? `${startMonth}-01` : null,
-      dueDate: `2000-01-${String(day).padStart(2, "0")}`,
+      dueDate: dayError ? "" : `2000-01-${String(day).padStart(2, "0")}`,
       categoryId: type === "expense" && categoryId !== "" ? categoryId : null,
       paymentMethodId: type === "expense" && paymentMethodId !== "" ? paymentMethodId : null,
       walletId: type === "income" && walletId !== "" ? walletId : null,
@@ -149,13 +173,15 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
       : formData;
 
     const result = schema.safeParse(payload);
-
+    const fieldErrorsMap: Record<string, string> = {};
     if (!result.success) {
       const errors = result.error.flatten().fieldErrors;
-      const fieldErrorsMap: Record<string, string> = {};
       Object.entries(errors).forEach(([key, val]) => {
         if (val?.[0]) fieldErrorsMap[key] = val[0];
       });
+    }
+    if (dayError) fieldErrorsMap.dueDate = dayError;
+    if (dayError || !result.success) {
       setFieldErrors(fieldErrorsMap);
       return;
     }
@@ -219,6 +245,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
         }}
         error={fieldErrors.memberId}
         defaultToCurrentUser={!isEdit}
+        onReady={setMembersReady}
       />
 
       <div className="form-field">
@@ -274,6 +301,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
           <SelectField
             id="recurring-category"
             value={categoryId}
+            disabled={!categoriesReady}
             onChange={(e) => {
               const value = e.target.value === "" ? "" : Number(e.target.value);
               setCategoryId(value);
@@ -297,6 +325,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
           <SelectField
             id="recurring-wallet"
             value={walletId}
+            disabled={!walletsReady}
             onChange={(e) => setWalletId(e.target.value === "" ? "" : Number(e.target.value))}
           >
             <option value="">Nenhuma</option>
@@ -311,6 +340,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
           <SelectField
             id="recurring-method"
             value={paymentMethodId}
+            disabled={!methodsReady}
             onChange={(e) => {
               setPaymentMethodId(e.target.value === "" ? "" : Number(e.target.value));
               clearFieldError("paymentMethodId");
@@ -330,7 +360,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
         <button type="button" className="btn-cancel" onClick={onClose}>
           Cancelar
         </button>
-        <button type="submit" className="btn-save" disabled={loading}>
+        <button type="submit" className="btn-save" disabled={loading || !optionsReady}>
           {loading ? "Salvando..." : "Salvar"}
         </button>
       </div>

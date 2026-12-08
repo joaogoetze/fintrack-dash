@@ -17,13 +17,19 @@ export type WalletsResponse = z.infer<typeof walletsResponseSchema>
 
 export const createWalletSchema = walletSchema
   .omit({ id: true, deletedAt: true })
-  .extend({ memberId: z.number("Selecione um membro") });
+  .extend({
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
+    memberId: z.number("Selecione um membro"),
+  });
 
 export type CreateWalletInput = z.infer<typeof createWalletSchema>;
 
 export const updateWalletSchema = walletSchema
   .omit({ id: true, deletedAt: true })
-  .extend({ memberId: z.number("Selecione um membro") });
+  .extend({
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
+    memberId: z.number("Selecione um membro"),
+  });
 
 export type UpdateWalletInput = z.infer<typeof updateWalletSchema>;
 

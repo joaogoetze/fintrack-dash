@@ -36,7 +36,9 @@ export default function TotalCard({
     return (
       <div className={`total-card${loading ? " is-loading" : ""}`}>
         <span className="total-card-label">{label}</span>
-        <span className="total-card-value">{loading ? "0" : formatarValor(value)}</span>
+        {loading
+          ? <span className="total-card-skeleton" />
+          : <span className="total-card-value">{formatarValor(value)}</span>}
       </div>
     );
   }
@@ -45,7 +47,9 @@ export default function TotalCard({
     <div className={`total-card total-card-detailed${loading ? " is-loading" : ""}`}>
       <div className="total-card-section total-card-primary">
         <span className="total-card-label">{label}</span>
-        <span className="total-card-value">{formatarValor(value)}</span>
+        {loading
+          ? <span className="total-card-skeleton" />
+          : <span className="total-card-value">{formatarValor(value)}</span>}
       </div>
 
       <div className="total-card-divider" />
@@ -55,7 +59,9 @@ export default function TotalCard({
           <span className="total-dot total-dot-paid" />
           <span className="total-card-label">{paidLabel}</span>
         </div>
-        <span className="total-card-subvalue text-paid">{formatarValor(paidValue || 0)}</span>
+        {loading
+          ? <span className="total-card-skeleton" />
+          : <span className="total-card-subvalue text-paid">{formatarValor(paidValue || 0)}</span>}
       </div>
 
       <div className="total-card-divider" />
@@ -65,7 +71,9 @@ export default function TotalCard({
           <span className="total-dot total-dot-unpaid" />
           <span className="total-card-label">{unpaidLabel}</span>
         </div>
-        <span className="total-card-subvalue text-unpaid">{formatarValor(unpaidValue || 0)}</span>
+        {loading
+          ? <span className="total-card-skeleton" />
+          : <span className="total-card-subvalue text-unpaid">{formatarValor(unpaidValue || 0)}</span>}
       </div>
 
       {!loading && value > 0 && (

@@ -5,7 +5,7 @@ import type { RecurringTransaction } from "../../../types";
 
 import { deleteRecurringTransaction } from "../../../api/recurringTransactions";
 import { formatCurrency, formatDate, formatMonth } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -25,6 +25,7 @@ export default function RecurringTransactionItem({
 }: RecurringTransactionItemProps) {
   const isIncome = transaction.type === "income";
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [removed, setRemoved] = useState(false);
 
   const getRecurrenceLabel = () => {
     if (transaction.dueDate) {
@@ -41,15 +42,23 @@ export default function RecurringTransactionItem({
     return "Mensal";
   };
 
-  const handleDelete = async () => {
-    try {
-      await deleteRecurringTransaction(transaction.id);
-      setIsDeleteModalOpen(false);
-      onUpdate?.();
-    } catch (err) {
-      toastApiError(err, "Erro ao excluir recorrente");
-    }
+  const handleDelete = () => {
+    setIsDeleteModalOpen(false);
+    setRemoved(true);
+    toastWithUndo("Recorrente excluída", async () => {
+      setRemoved(false);
+    }, async () => {
+      try {
+        await deleteRecurringTransaction(transaction.id);
+        onUpdate?.();
+      } catch (err) {
+        setRemoved(false);
+        throw err;
+      }
+    });
   };
+
+  if (removed) return null;
 
   return (
     <>
@@ -62,7 +71,7 @@ export default function RecurringTransactionItem({
           <div className="recurring-item-content">
             <div className="recurring-title-row">
               <MemberAvatar memberId={transaction.memberId} />
-              <span className="recurring-item-name">{transaction.name}</span>
+              <span className="recurring-item-name" title={transaction.name}>{transaction.name}</span>
               <span className={`recurring-type-badge ${isIncome ? "badge-income" : "badge-expense"}`}>
                 {isIncome ? "Receita" : "Despesa"}
               </span>

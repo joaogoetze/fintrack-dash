@@ -24,6 +24,9 @@ interface BalanceHeroProps {
   received: number;
   paid: number;
   confirmed: number;
+  plannedIncome: number;
+  plannedExpenses: number;
+  projected: number;
 }
 
 function tone(amount: number): string {
@@ -38,7 +41,15 @@ function confirmedHint(confirmed: number): string {
   return "Recebido igual ao pago";
 }
 
-export default function BalanceHero({ wallets, received, paid, confirmed }: BalanceHeroProps) {
+export default function BalanceHero({
+  wallets,
+  received,
+  paid,
+  confirmed,
+  plannedIncome,
+  plannedExpenses,
+  projected,
+}: BalanceHeroProps) {
   const stock = wallets.reduce((sum, wallet) => sum + Number(wallet.balance), 0);
   const ranked = wallets
     .filter((wallet) => wallet.balance > 0)
@@ -49,9 +60,7 @@ export default function BalanceHero({ wallets, received, paid, confirmed }: Bala
     balance: Number(wallet.balance),
     color: WALLET_COLORS[index % WALLET_COLORS.length],
   }));
-  const positiveTotal = ranked.reduce((sum, wallet) => sum + Number(wallet.balance), 0);
   const shownTotal = parts.reduce((sum, part) => sum + part.balance, 0);
-  const rest = positiveTotal - shownTotal;
 
   return (
     <section className="balance-hero" aria-label="Saldo das carteiras">
@@ -62,19 +71,16 @@ export default function BalanceHero({ wallets, received, paid, confirmed }: Bala
         </span>
         <span className={`balance-hero-stock-value ${tone(stock)}`}>{formatCurrency(stock)}</span>
         {ranked.length > 3 && (
-          <span className="balance-hero-stock-note">As 3 com mais saldo</span>
+          <span className="balance-hero-stock-note">Carteiras com mais saldo</span>
         )}
-        {positiveTotal > 0 && (
+        {shownTotal > 0 && (
           <div className="balance-hero-bar" aria-hidden="true">
             {parts.map((part) => (
               <span
                 key={part.id}
-                style={{ width: `${(part.balance / positiveTotal) * 100}%`, background: part.color }}
+                style={{ width: `${(part.balance / shownTotal) * 100}%`, background: part.color }}
               />
             ))}
-            {rest > 0 && (
-              <span className="is-rest" style={{ width: `${(rest / positiveTotal) * 100}%` }} />
-            )}
           </div>
         )}
         {parts.length > 0 && (
@@ -98,6 +104,7 @@ export default function BalanceHero({ wallets, received, paid, confirmed }: Bala
             <span className="balance-hero-stat-label">Recebido</span>
             <span className="balance-hero-stat-value is-in">{formatCurrency(received)}</span>
             <span className="balance-hero-stat-hint">Receitas recebidas no mês</span>
+            <span className="balance-hero-stat-extra">Previstas {formatCurrency(plannedIncome)}</span>
           </div>
         </div>
         <div className="balance-hero-card balance-hero-metric">
@@ -108,6 +115,7 @@ export default function BalanceHero({ wallets, received, paid, confirmed }: Bala
             <span className="balance-hero-stat-label">Pago</span>
             <span className="balance-hero-stat-value is-out">{formatCurrency(paid)}</span>
             <span className="balance-hero-stat-hint">Despesas pagas no mês</span>
+            <span className="balance-hero-stat-extra">Previstas {formatCurrency(plannedExpenses)}</span>
           </div>
         </div>
         <div className="balance-hero-card balance-hero-metric is-wide">
@@ -117,6 +125,7 @@ export default function BalanceHero({ wallets, received, paid, confirmed }: Bala
           <div className="balance-hero-metric-copy">
             <span className="balance-hero-stat-label">Saldo confirmado</span>
             <span className={`balance-hero-stat-value ${tone(confirmed)}`}>{formatCurrency(confirmed)}</span>
+            <span className="balance-hero-stat-extra">Previsto {formatCurrency(projected)}</span>
             <span className="balance-hero-stat-hint">{confirmedHint(confirmed)}</span>
           </div>
         </div>

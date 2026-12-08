@@ -6,7 +6,7 @@ import type { Income } from "../../../types";
 import { updateIncomePaid, deleteIncome } from "../../../api/incomes";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatCurrency, formatDate } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -23,6 +23,7 @@ interface IncomeItemProps {
 
 function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
   const [loading, setLoading] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -61,17 +62,20 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
     }
   };
 
-  const handleDelete = async () => {
-    setLoading(true);
-    try {
-      await deleteIncome(income.id);
-      setIsDeleteModalOpen(false);
-      onUpdate?.();
-    } catch (err) {
-      toastApiError(err, "Erro ao excluir receita");
-    } finally {
-      setLoading(false);
-    }
+  const handleDelete = () => {
+    setIsDeleteModalOpen(false);
+    setRemoved(true);
+    toastWithUndo("Receita excluída", async () => {
+      setRemoved(false);
+    }, async () => {
+      try {
+        await deleteIncome(income.id);
+        onUpdate?.();
+      } catch (err) {
+        setRemoved(false);
+        throw err;
+      }
+    });
   };
 
   const deleteMessage = income.paid
@@ -80,13 +84,15 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
 
   const status = getDueStatus(income);
 
+  if (removed) return null;
+
   return (
     <>
       <div className={`income-item-row ${!income.paid ? "" : "unpaid"}`}>
         <div className="item-cell item-name-cell">
           <ArrowUpRight size={18} className="income-icon" />
           <MemberAvatar memberId={income.memberId} />
-          <span className="item-name">{income.name}</span>
+          <span className="item-name" title={income.name}>{income.name}</span>
         </div>
         <div className="item-cell item-value-cell">
           <span className="item-label-mobile">Valor:</span>

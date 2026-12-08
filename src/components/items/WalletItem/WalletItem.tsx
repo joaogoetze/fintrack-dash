@@ -7,7 +7,7 @@ import type { WalletDeleteImpact } from "../../../utils/deleteImpact";
 import { deleteWallet, getWalletDeleteImpact } from "../../../api/wallets";
 import { walletDeleteMessage } from "../../../utils/deleteImpact";
 import { formatCurrency } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 
@@ -21,6 +21,7 @@ interface WalletItemProps {
 
 function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const [impact, setImpact] = useState<WalletDeleteImpact | null>(null);
   const [impactLoading, setImpactLoading] = useState(false);
 
@@ -37,15 +38,23 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
       .finally(() => setImpactLoading(false));
   };
 
-  const handleDelete = async () => {
-    try {
-      await deleteWallet(wallet.id);
-      setIsDeleteModalOpen(false);
-      onUpdate?.();
-    } catch (err) {
-      toastApiError(err, "Erro ao excluir carteira");
-    }
+  const handleDelete = () => {
+    setIsDeleteModalOpen(false);
+    setRemoved(true);
+    toastWithUndo("Carteira excluída", async () => {
+      setRemoved(false);
+    }, async () => {
+      try {
+        await deleteWallet(wallet.id);
+        onUpdate?.();
+      } catch (err) {
+        setRemoved(false);
+        throw err;
+      }
+    });
   };
+
+  if (removed) return null;
 
   return (
     <>
@@ -55,7 +64,7 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
             <WalletIcon size={20} />
           </div>
           <MemberAvatar memberId={wallet.memberId} />
-          <span className="wallet-card-name">{wallet.name}</span>
+          <span className="wallet-card-name" title={wallet.name}>{wallet.name}</span>
         </div>
         <div className="item-actions">
           <span className="wallet-card-value">{formatCurrency(wallet.balance)}</span>

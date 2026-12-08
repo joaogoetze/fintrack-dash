@@ -104,7 +104,7 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
           <div className="due-card-name-wrapper">
             <Icon size={16} className="due-icon" />
             <MemberAvatar memberId={transaction.memberId} />
-            <span className="due-card-name">{transaction.name}</span>
+            <span className="due-card-name" title={transaction.name}>{transaction.name}</span>
             {transaction.type === "income" && transaction.walletName && (
               <span className="due-card-context">
                 <DeletedEntityLabel name={transaction.walletName} deleted={transaction.walletDeleted} empty="" />

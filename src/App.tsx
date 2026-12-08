@@ -12,6 +12,7 @@ import RecurringTransactions from "./pages/RecurringTransactions";
 import Wallets from "./pages/Wallets";
 import Categories from "./pages/Categories";
 import LoginPage from "./pages/LoginPage/LoginPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import OnboardingPage from "./pages/OnboardingPage/OnboardingPage";
 import { useInviteEvents } from "./hooks/useInviteEvents";
 import { useAuthStore } from "./stores/authStore";
@@ -58,6 +59,7 @@ function App() {
           <Route path="/payment-methods" element={<PaymentMethods />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/goals" element={<Goals />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
     </AuthenticatedApp>

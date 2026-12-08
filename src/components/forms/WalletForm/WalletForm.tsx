@@ -2,9 +2,9 @@ import { useState } from "react";
 
 import type { Wallet } from "../../../types";
 
-import { createWallet, updateWallet } from "../../../api/wallets";
+import { createWallet, deleteWallet, updateWallet } from "../../../api/wallets";
 import { createWalletSchema, updateWalletSchema } from "../../../types";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import MemberField from "../MemberField/MemberField";
 
@@ -22,6 +22,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
   const [name, setName] = useState(initial?.name || "");
   const [balance, setBalance] = useState(initial?.balance ?? 0);
   const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
+  const [membersReady, setMembersReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -36,6 +37,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!membersReady) return;
     setFieldErrors({});
 
     const formData = {
@@ -60,14 +62,25 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
     setLoading(true);
 
     try {
-      if (isEdit && initial) {
-        await updateWallet(initial.id, result.data);
-      } else {
-        await createWallet(result.data);
-      }
+      const snapshot = initial;
+      const saved = snapshot
+        ? await updateWallet(snapshot.id, result.data)
+        : await createWallet(result.data);
 
       onSaved();
       onClose();
+      toastWithUndo("Carteira salva", async () => {
+        if (snapshot) {
+          await updateWallet(snapshot.id, {
+            name: snapshot.name,
+            balance: snapshot.balance,
+            memberId: snapshot.memberId ?? result.data.memberId,
+          });
+        } else {
+          await deleteWallet(saved.id);
+        }
+        onSaved();
+      });
     } catch (err) {
       toastApiError(err, "Erro ao salvar carteira");
     } finally {
@@ -104,6 +117,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
         }}
         error={fieldErrors.memberId}
         defaultToCurrentUser={!isEdit}
+        onReady={setMembersReady}
       />
 
       <div className="form-field">
@@ -125,7 +139,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
         <button type="button" className="btn-cancel" onClick={onClose}>
           Cancelar
         </button>
-        <button type="submit" className="btn-save" disabled={loading}>
+        <button type="submit" className="btn-save" disabled={loading || !membersReady}>
           {loading ? "Salvando..." : "Salvar"}
         </button>
       </div>

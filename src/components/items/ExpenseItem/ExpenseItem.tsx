@@ -6,7 +6,7 @@ import type { Expense } from "../../../types";
 import { updateExpensePaid, deleteExpense } from "../../../api/expenses";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatDate, formatCurrency } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -24,6 +24,7 @@ interface ExpenseItemProps {
 function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
   
   const [loading, setLoading] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
@@ -74,17 +75,20 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
     }
   };
 
-  const handleDelete = async (scope?: "later") => {
-    setLoading(true);
-    try {
-      await deleteExpense(expense.id, scope);
-      setIsDeleteModalOpen(false);
-      onUpdate?.();
-    } catch (err) {
-      toastApiError(err, "Erro ao excluir despesa");
-    } finally {
-      setLoading(false);
-    }
+  const handleDelete = (scope?: "later") => {
+    setIsDeleteModalOpen(false);
+    setRemoved(true);
+    toastWithUndo("Despesa excluída", async () => {
+      setRemoved(false);
+    }, async () => {
+      try {
+        await deleteExpense(expense.id, scope);
+        onUpdate?.();
+      } catch (err) {
+        setRemoved(false);
+        throw err;
+      }
+    });
   };
 
   const canDeleteLater = Boolean(
@@ -102,13 +106,15 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
 
   const status = getDueStatus(expense);
 
+  if (removed) return null;
+
   return (
     <>
       <div className={`expense-item-row ${!expense.paid ? "" : "unpaid"}`}>
         <div className="item-cell item-name-cell">
           <ArrowDownRight size={18} className="expense-icon" />
           <MemberAvatar memberId={expense.memberId} />
-          <span className="item-name">{expense.name}</span>
+          <span className="item-name" title={expense.name}>{expense.name}</span>
         </div>
         <div className="item-cell item-value-cell">
           <span className="item-label-mobile">Valor:</span>

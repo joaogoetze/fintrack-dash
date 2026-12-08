@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 
 import type { PaymentMethod, Wallet } from "../../../types";
 
-import { createPaymentMethod, updatePaymentMethod } from "../../../api/paymentMethods";
+import { createPaymentMethod, deletePaymentMethod, updatePaymentMethod } from "../../../api/paymentMethods";
 import { getWallets } from "../../../api/wallets";
 import { createPaymentMethodSchema, updatePaymentMethodSchema, type CreatePaymentMethodInput } from "../../../types";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import SelectField from "../../ui/SelectField/SelectField";
 
 interface PaymentMethodFormProps {
@@ -22,6 +22,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
   const [closingDay, setClosingDay] = useState(initial?.closingDay ? String(initial.closingDay) : "");
   const [dueDay, setDueDay] = useState(initial?.dueDay ? String(initial.dueDay) : "");
   const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [walletsReady, setWalletsReady] = useState(isEdit);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -31,6 +32,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
       try {
         const { wallets } = await getWallets();
         setWallets(wallets);
+        setWalletsReady(true);
       } catch (err) {
         toastApiError(err, "Erro ao carregar carteiras");
       }
@@ -49,6 +51,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!walletsReady) return;
     setFieldErrors({});
 
     const days = kind === "invoice"
@@ -88,13 +91,25 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
 
     setLoading(true);
     try {
-      if (isEdit && initial) {
-        await updatePaymentMethod(initial.id, parsed.data);
-      } else if (!isEdit && parsed.success) {
-        await createPaymentMethod(parsed.data as CreatePaymentMethodInput);
-      }
+      const snapshot = initial;
+      const saved = snapshot
+        ? await updatePaymentMethod(snapshot.id, parsed.data)
+        : await createPaymentMethod(parsed.data as CreatePaymentMethodInput);
       onSaved();
       onClose();
+      toastWithUndo("Método de pagamento salvo", async () => {
+        if (snapshot) {
+          await updatePaymentMethod(snapshot.id, {
+            name: snapshot.name,
+            kind: snapshot.kind,
+            closingDay: snapshot.closingDay,
+            dueDay: snapshot.dueDay,
+          });
+        } else {
+          await deletePaymentMethod(saved.id);
+        }
+        onSaved();
+      });
     } catch (err) {
       toastApiError(err, "Erro ao salvar método de pagamento");
     } finally {
@@ -135,6 +150,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
           <SelectField
             id="payment-method-wallet"
             value={walletId}
+            disabled={!walletsReady}
             onChange={(e) => {
               setWalletId(e.target.value === "" ? "" : Number(e.target.value));
               clearFieldError("walletId");
@@ -208,7 +224,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
         <button type="button" className="btn-cancel" onClick={onClose}>
           Cancelar
         </button>
-        <button type="submit" className="btn-save" disabled={loading}>
+        <button type="submit" className="btn-save" disabled={loading || !walletsReady}>
           {loading ? "Salvando..." : "Salvar"}
         </button>
       </div>

@@ -27,9 +27,6 @@ function Expenses() {
   const requestKey = `${scopeKey}:${reloadKey}`;
   const loading = loadedKey === null || !loadedKey.startsWith(`${scopeKey}:`);
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPaid, setTotalPaid] = useState(0);
-  const [totalUnpaid, setTotalUnpaid] = useState(0);
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [searchParams] = useSearchParams();
@@ -54,9 +51,6 @@ function Expenses() {
         const [expensesResult, walletsResult, categoriesResult] = results;
         if (expensesResult.status === "fulfilled") {
           setExpenses(expensesResult.value.expenses);
-          setTotal(expensesResult.value.total);
-          setTotalPaid(expensesResult.value.totalPaid ?? 0);
-          setTotalUnpaid(expensesResult.value.totalUnpaid ?? 0);
         } else {
           toastApiError(expensesResult.reason, "Erro ao carregar despesas");
         }
@@ -98,17 +92,19 @@ function Expenses() {
     }
     return true;
   });
+  const filteredTotal = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const filteredPaid = filteredExpenses.reduce((sum, expense) => sum + (expense.paid ? expense.amount : 0), 0);
 
   return (
     <div className="page-container">
       <div className="page-header with-total">
         <TotalCard
           label="Total Previsto"
-          value={total}
+          value={filteredTotal}
           loading={loading}
-          paidValue={totalPaid}
+          paidValue={filteredPaid}
           paidLabel="Pago"
-          unpaidValue={totalUnpaid}
+          unpaidValue={filteredTotal - filteredPaid}
           unpaidLabel="A Pagar"
         />
         <div className="page-header-actions">

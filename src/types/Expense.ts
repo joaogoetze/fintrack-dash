@@ -40,6 +40,7 @@ export const createExpenseSchema = expenseSchema
     memberId: true,
   })
   .extend({
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     memberId: z.number("Selecione um membro"),
   });
 
@@ -58,6 +59,7 @@ export const updateExpenseSchema = expenseSchema
     paid: true,
   })
   .extend({
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     memberId: z.number("Selecione um membro"),
   });
 

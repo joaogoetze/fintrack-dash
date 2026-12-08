@@ -23,6 +23,7 @@ export type CategoriesResponse = z.infer<typeof categoriesResponseSchema>;
 export const createCategorySchema = categorySchema
   .omit({ id: true, deletedAt: true, createdAt: true })
   .extend({
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     estimatedAmount: nullableAmount,
   });
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
@@ -30,6 +31,7 @@ export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 export const updateCategorySchema = categorySchema
   .omit({ id: true, deletedAt: true, createdAt: true })
   .extend({
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     estimatedAmount: nullableAmount,
   });
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;

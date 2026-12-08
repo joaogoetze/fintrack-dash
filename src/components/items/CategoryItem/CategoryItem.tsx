@@ -7,7 +7,7 @@ import type { CategoryDeleteImpact } from "../../../utils/deleteImpact";
 import { deleteCategory, getCategoryDeleteImpact } from "../../../api/categories";
 import { categoryDeleteMessage } from "../../../utils/deleteImpact";
 import { formatCurrency } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 
 import "./CategoryItem.css";
@@ -21,6 +21,7 @@ interface CategoryItemProps {
 
 function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const [impact, setImpact] = useState<CategoryDeleteImpact | null>(null);
   const [impactLoading, setImpactLoading] = useState(false);
 
@@ -37,14 +38,20 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
       .finally(() => setImpactLoading(false));
   };
 
-  const handleDelete = async () => {
-    try {
-      await deleteCategory(category.id);
-      setIsDeleteModalOpen(false);
-      onUpdate?.();
-    } catch (err) {
-      toastApiError(err, "Erro ao excluir categoria");
-    }
+  const handleDelete = () => {
+    setIsDeleteModalOpen(false);
+    setRemoved(true);
+    toastWithUndo("Categoria excluída", async () => {
+      setRemoved(false);
+    }, async () => {
+      try {
+        await deleteCategory(category.id);
+        onUpdate?.();
+      } catch (err) {
+        setRemoved(false);
+        throw err;
+      }
+    });
   };
 
   const cap = estimate?.cap ?? 0;
@@ -55,6 +62,8 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
     ? Math.min(100, Math.round((spent / cap) * 100))
     : 0;
 
+  if (removed) return null;
+
   return (
     <>
       <div className="category-card">
@@ -63,7 +72,7 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
             <div className="category-icon">
               <Tag size={20} />
             </div>
-            <span className="category-card-name">{category.name}</span>
+            <span className="category-card-name" title={category.name}>{category.name}</span>
           </div>
           {estimate && (
             <div className="category-estimate">

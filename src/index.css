@@ -96,11 +96,58 @@ body {
   padding: 24px;
 }
 
+.not-found-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--brand-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .dashboard-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   width: 100%;
+}
+
+.dashboard-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard-skeleton-hero,
+.dashboard-skeleton-card {
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--hover-fill) 0%,
+    color-mix(in srgb, var(--text-secondary) 18%, transparent) 50%,
+    var(--hover-fill) 100%
+  );
+  background-size: 200% 100%;
+  animation: list-skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+.dashboard-skeleton-hero {
+  height: 180px;
+}
+
+.dashboard-skeleton-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.dashboard-skeleton-card {
+  height: 220px;
+}
+
+@media (max-width: 768px) {
+  .dashboard-skeleton-charts {
+    grid-template-columns: 1fr;
+  }
 }
 
 .dashboard-summary-status {
@@ -329,6 +376,14 @@ a.dashboard-section-link {
   color: var(--error-color);
 }
 
+.field-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
 /* Base Form Actions (Common for many forms) */
 .form-actions {
   display: flex;
@@ -431,6 +486,10 @@ a.dashboard-section-link {
 }
 
 @media (max-width: 768px) {
+  .page-container {
+    padding-bottom: 88px;
+  }
+
   .items-list-header {
     display: none;
   }

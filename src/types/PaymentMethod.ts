@@ -28,7 +28,10 @@ export const createPaymentMethodSchema = paymentMethodSchema
     closingDay: true,
     dueDay: true,
   })
-  .partial({ kind: true, closingDay: true, dueDay: true });
+  .partial({ kind: true, closingDay: true, dueDay: true })
+  .extend({
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
+  });
 
 export type CreatePaymentMethodInput = z.infer<typeof createPaymentMethodSchema>;
 
@@ -39,7 +42,10 @@ export const updatePaymentMethodSchema = paymentMethodSchema
     closingDay: true,
     dueDay: true,
   })
-  .partial({ kind: true, closingDay: true, dueDay: true });
+  .partial({ kind: true, closingDay: true, dueDay: true })
+  .extend({
+    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
+  });
 
 export type UpdatePaymentMethodInput = z.infer<typeof updatePaymentMethodSchema>;
 
