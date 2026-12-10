@@ -4,14 +4,18 @@ import { Link } from "react-router-dom";
 import type { Expense, Summary, DueTransaction, Wallet } from "../types";
 
 import { getDashboard } from "../api/dashboard";
+import ExpenseForm from "../components/forms/ExpenseForm/ExpenseForm";
 import DueTransactionItem from "../components/items/DueTransactionItem/DueTransactionItem";
+import InvoiceCycleItem from "../components/items/InvoiceCycleItem/InvoiceCycleItem";
 import BalanceHero from "../components/ui/BalanceHero/BalanceHero";
+import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
 import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
 import ShareChart, { type ShareSlice } from "../components/ui/ShareChart/ShareChart";
 import { useAuthStore } from "../stores/authStore";
 import { useMonthStore } from "../stores/monthStore";
 import { deletedEntityLabel } from "../utils/deletedEntityLabel";
 import { formatCurrency } from "../utils/formatters";
+import { groupInvoiceRows } from "../utils/invoiceCycle";
 import { toastApiError } from "../utils/toast";
 
 function Dashboard() {
@@ -28,6 +32,8 @@ function Dashboard() {
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [wallets, setWallets] = useState<Wallet[]>([]);
     const [categoryView, setCategoryView] = useState<"paid" | "planned">("paid");
+    const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
+    const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -75,6 +81,9 @@ function Dashboard() {
         .filter((slice) => slice.value > 0)
         .sort((a, b) => b.value - a.value);
 
+    const dueRows = groupInvoiceRows(dueTransactions, () => true);
+    const editableExpenseIds = new Set(expenses.map((expense) => expense.id));
+
     const walletSlices: ShareSlice[] = wallets
         .filter((wallet) => wallet.balance > 0)
         .map((wallet) => ({ label: wallet.name, value: Number(wallet.balance) }))
@@ -82,6 +91,17 @@ function Dashboard() {
 
     return (
         <div className="page-container">
+            <DynamicModal
+                isOpen={isExpenseModalOpen}
+                onClose={() => setIsExpenseModalOpen(false)}
+                title="Editar despesa"
+            >
+                <ExpenseForm
+                    initial={editingExpense}
+                    onClose={() => setIsExpenseModalOpen(false)}
+                    onSaved={() => setReloadKey((key) => key + 1)}
+                />
+            </DynamicModal>
             {summaryState === "loading" && (
                 <div className="dashboard-skeleton" aria-hidden="true">
                     <div className="dashboard-skeleton-hero" />
@@ -144,13 +164,27 @@ function Dashboard() {
                 <section className="dashboard-dues">
                     <h2 className="dashboard-section-title">Vencimentos do mês</h2>
                     <div className="dashboard-list-scroll">
-                        {dueTransactions.map(transaction =>
+                        {dueRows.map((row) => row.type === "invoice" ? (
+                            <InvoiceCycleItem
+                                key={`invoice-${row.items[0].paymentMethodId}-${row.items[0].dueDate}`}
+                                variant="due"
+                                items={row.items}
+                                editableIds={editableExpenseIds}
+                                onUpdate={() => setReloadKey((key) => key + 1)}
+                                onEdit={(expenseId) => {
+                                    const expense = expenses.find((item) => item.id === expenseId);
+                                    if (!expense) return;
+                                    setEditingExpense(expense);
+                                    setIsExpenseModalOpen(true);
+                                }}
+                            />
+                        ) : (
                             <DueTransactionItem
-                                key={`${transaction.type}-${transaction.id}`}
-                                transaction={transaction}
+                                key={`${row.item.type}-${row.item.id}`}
+                                transaction={row.item}
                                 onUpdate={() => setReloadKey((key) => key + 1)}
                             />
-                        )}
+                        ))}
                     </div>
                 </section>
                 )}

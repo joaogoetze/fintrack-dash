@@ -125,12 +125,14 @@
 @media (max-width: 768px) {
   .expense-item-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "name context status"
-      "value due actions";
+      "name name name status"
+      "value due . actions"
+      "wallet wallet wallet wallet"
+      "category category category category";
     align-items: center;
-    gap: 6px 8px;
+    gap: 4px 8px;
     padding: 10px 12px;
   }
 
@@ -139,34 +141,29 @@
     min-width: 0;
   }
 
+  .expense-icon {
+    display: none;
+  }
+
   .item-name-cell {
     grid-area: name;
-    flex-wrap: nowrap;
-    min-width: 0;
+    flex-wrap: wrap;
+    overflow: visible;
+    align-items: flex-start;
   }
 
   .item-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-
-  .item-wallet-cell {
-    grid-area: context;
-    max-width: 8rem;
-  }
-
-  .item-wallet,
-  .item-category {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+    font-weight: 700;
   }
 
   .item-status-cell {
     grid-area: status;
     flex: none;
+    align-self: start;
+    justify-content: flex-end;
   }
 
   .item-value-cell {
@@ -175,6 +172,7 @@
 
   .item-due-cell {
     grid-area: due;
+    flex-wrap: wrap;
     gap: 6px;
   }
 
@@ -184,8 +182,29 @@
     justify-content: flex-end;
   }
 
+  .item-wallet-cell,
+  .item-category-cell {
+    display: flex;
+    max-width: none;
+    font-size: 12px;
+  }
+
+  .item-wallet-cell {
+    grid-area: wallet;
+  }
+
+  .item-category-cell {
+    grid-area: category;
+  }
+
+  .item-wallet,
+  .item-category {
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+  }
+
   .item-payment-cell,
-  .item-category-cell,
   .item-label-mobile {
     display: none;
   }

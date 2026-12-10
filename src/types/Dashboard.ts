@@ -43,6 +43,11 @@ export const dueExpenseSchema = z.object({
   destinationWalletDeleted: z.boolean().optional(),
   memberId: z.number().nullable().optional(),
   categoryId: z.number().nullable().optional(),
+  categoryName: z.string().optional().nullable(),
+  categoryDeleted: z.boolean().optional(),
+  installmentGroupId: z.number().nullable().optional(),
+  installmentIndex: z.number().nullable().optional(),
+  installmentCount: z.number().nullable().optional(),
   recurringTransactionId: z.number().nullable().optional(),
   paid: z.boolean().optional(),
 });
@@ -56,6 +61,11 @@ export type DueExpense = z.infer<typeof dueExpenseSchema> & {
   memberId: number | null;
   recurringTransactionId: number | null;
   paid: boolean;
+  categoryName?: string | null;
+  categoryDeleted?: boolean;
+  installmentGroupId?: number | null;
+  installmentIndex?: number | null;
+  installmentCount?: number | null;
 };
 
 export const dueTransactionSchema = dueExpenseSchema.extend({
@@ -72,6 +82,11 @@ export type DueTransaction = z.infer<typeof dueTransactionSchema> & {
   recurringTransactionId: number | null;
   paid: boolean;
   type: "income" | "expense";
+  categoryName?: string | null;
+  categoryDeleted?: boolean;
+  installmentGroupId?: number | null;
+  installmentIndex?: number | null;
+  installmentCount?: number | null;
 };
 
 export const dueTransactionsResponseSchema = z.array(dueTransactionSchema);

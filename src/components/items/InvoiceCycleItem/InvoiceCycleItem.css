@@ -1,0 +1,78 @@
+.invoice-cycle-row {
+  cursor: pointer;
+}
+
+.invoice-cycle-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(4, 120, 87, 0.4);
+  border-radius: 50%;
+  background: rgba(4, 120, 87, 0.15);
+  color: #34d399;
+  cursor: pointer;
+}
+
+.invoice-cycle-chevron:hover {
+  background: rgba(4, 120, 87, 0.25);
+  border-color: rgba(52, 211, 153, 0.6);
+  color: #34d399;
+}
+
+.invoice-cycle-amounts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.invoice-cycle-expense .item-name,
+.invoice-cycle-remaining {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.invoice-cycle-remaining {
+  color: var(--text-secondary);
+}
+
+.invoice-cycle-children {
+  margin: 0 0 8px 12px;
+}
+
+.invoice-cycle-due .invoice-cycle-row {
+  margin-bottom: 8px;
+}
+
+.due-cycle-child {
+  margin-bottom: 6px;
+}
+
+.due-cycle-child .due-card-meta {
+  align-items: center;
+}
+
+.due-cycle-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .invoice-cycle-expense .invoice-cycle-row .item-payment-cell,
+  .invoice-cycle-expense .invoice-cycle-row .item-category-cell {
+    display: none;
+  }
+
+  .invoice-cycle-expense .invoice-cycle-row .item-value-cell {
+    grid-area: value;
+  }
+
+  .invoice-cycle-expense .invoice-cycle-row .item-actions-cell {
+    display: none;
+  }
+}

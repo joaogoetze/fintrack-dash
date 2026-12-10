@@ -10,6 +10,8 @@ interface StatusChipProps {
   type: "income" | "expense";
   onClick: () => void;
   disabled?: boolean;
+  paidLabel?: string;
+  locked?: boolean;
 }
 
 const statusModifiers: Record<DueStatus, string> = {
@@ -20,9 +22,9 @@ const statusModifiers: Record<DueStatus, string> = {
   "past-due": "paid-toggle--past"
 };
 
-function StatusChip({ status, paid, type, onClick, disabled }: StatusChipProps) {
+function StatusChip({ status, paid, type, onClick, disabled, paidLabel, locked }: StatusChipProps) {
   const label = status === "due-paid"
-    ? type === "income" ? "Recebido" : "Pago"
+    ? (paidLabel ?? (type === "income" ? "Recebido" : "Pago"))
     : status === "due-today"
     ? "Vence hoje"
     : status === "due-soon"
@@ -31,7 +33,9 @@ function StatusChip({ status, paid, type, onClick, disabled }: StatusChipProps) 
     ? "Vencido"
     : "Pendente";
 
-  const title = paid
+  const title = locked
+    ? label
+    : paid
     ? "Marcar como pendente"
     : type === "income" ? "Marcar como recebido" : "Marcar como pago";
 
@@ -39,8 +43,8 @@ function StatusChip({ status, paid, type, onClick, disabled }: StatusChipProps) 
     <button
       type="button"
       className={`paid-toggle ${statusModifiers[status]}`}
-      onClick={onClick}
-      disabled={disabled}
+      onClick={locked ? undefined : onClick}
+      disabled={disabled || locked}
       title={title}
     >
       {status === "due-paid" ? <CheckCircle2 size={14} /> : <Clock size={14} />}

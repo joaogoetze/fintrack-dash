@@ -34,6 +34,8 @@ interface PaymentModalProps {
   invoiceExpenseId?: number | null;
   showCategory?: boolean;
   initialCategoryId?: number | null;
+  defaultSettleInvoice?: boolean;
+  lockSettleInvoice?: boolean;
 }
 
 function PaymentModal({
@@ -47,6 +49,8 @@ function PaymentModal({
   invoiceExpenseId,
   showCategory = false,
   initialCategoryId,
+  defaultSettleInvoice = false,
+  lockSettleInvoice = false,
 }: PaymentModalProps) {
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [wallets, setWallets] = useState<Wallet[]>([]);
@@ -65,7 +69,7 @@ function PaymentModal({
     setPaymentMethodId(initialPaymentMethodId || "");
     setReceiveWalletId(initialWalletId || "");
     setPaymentDate(initialDate ? toDateInputValue(initialDate) : "");
-    setSettleInvoice(false);
+    setSettleInvoice(lockSettleInvoice || defaultSettleInvoice);
     setCycle(null);
     setSourceWalletId("");
     setDestinationWalletId("");
@@ -88,7 +92,7 @@ function PaymentModal({
         .then(setCycle)
         .catch((err) => toastApiError(err, "Erro ao carregar a fatura"));
     }
-  }, [isOpen, initialPaymentMethodId, initialWalletId, mode, initialDate, invoiceExpenseId, showCategory, initialCategoryId]);
+  }, [isOpen, initialPaymentMethodId, initialWalletId, mode, initialDate, invoiceExpenseId, showCategory, initialCategoryId, defaultSettleInvoice, lockSettleInvoice]);
 
   const selectedMethod = methods.find((method) => method.id === paymentMethodId);
   const isInvestment = selectedMethod?.kind === "investment";
@@ -115,10 +119,10 @@ function PaymentModal({
     onConfirm({
       paymentMethodId: Number(paymentMethodId),
       date: paymentDate ? paymentDate : null,
-      settleInvoice,
+      settleInvoice: lockSettleInvoice ? true : settleInvoice,
       sourceWalletId: sourceWalletId === "" ? undefined : Number(sourceWalletId),
       destinationWalletId: destinationWalletId === "" ? undefined : Number(destinationWalletId),
-      categoryId: categoryId === "" ? null : Number(categoryId),
+      categoryId: settleInvoice || !showCategory ? undefined : (categoryId === "" ? null : Number(categoryId)),
     });
     onClose();
   };
@@ -185,7 +189,7 @@ function PaymentModal({
           />
         </div>
 
-        {showCategory && (
+        {showCategory && !settleInvoice && (
           <div className="form-field">
             <label htmlFor="payment-category">Categoria</label>
             <SelectField
@@ -232,7 +236,11 @@ function PaymentModal({
           </>
         )}
 
-        {showInvoiceOption && (
+        {lockSettleInvoice ? (
+          <p className="field-hint">
+            Toda a fatura será paga{cycle ? ` — ${cycle.count} ${cycle.count === 1 ? "item" : "itens"}, ${formatCurrency(cycle.total)}` : ""}. Cada item mantém a própria categoria.
+          </p>
+        ) : showInvoiceOption && (
           <div className="form-field form-field-checkbox">
             <label htmlFor="settle-invoice">
               <input
@@ -243,6 +251,9 @@ function PaymentModal({
               />
               Pagar toda a fatura — {cycle!.count} itens, {formatCurrency(cycle!.total)}
             </label>
+            {settleInvoice && (
+              <span className="field-hint">Cada item mantém a própria categoria.</span>
+            )}
           </div>
         )}
 

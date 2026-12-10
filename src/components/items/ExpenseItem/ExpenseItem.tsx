@@ -19,9 +19,10 @@ interface ExpenseItemProps {
   expense: Expense;
   onUpdate?: () => void;
   onEdit?: (expense: Expense) => void;
+  nested?: boolean;
 }
 
-function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
+function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemProps) {
   
   const [loading, setLoading] = useState(false);
   const [removed, setRemoved] = useState(false);
@@ -127,7 +128,7 @@ function ExpenseItem({ expense, onUpdate, onEdit }: ExpenseItemProps) {
         <div className="item-cell item-date-cell item-due-cell">
           <span className="item-label-mobile">Vencimento:</span>
           <span className="item-date">{formatDate(expense.dueDate) || "-"}</span>
-          {isInvoice && (
+          {isInvoice && !nested && (
             <span className="invoice-chip">
               {expense.paymentMethodName ? `Fatura ${expense.paymentMethodName}` : "Fatura"}
             </span>

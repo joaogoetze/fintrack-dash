@@ -8,6 +8,7 @@ import { getExpenses } from "../api/expenses";
 import { getWallets } from "../api/wallets";
 import ExpenseForm from "../components/forms/ExpenseForm/ExpenseForm";
 import ExpenseItem from "../components/items/ExpenseItem/ExpenseItem";
+import InvoiceCycleItem from "../components/items/InvoiceCycleItem/InvoiceCycleItem";
 import CategoryFilter, { type CategoryFilterValue } from "../components/ui/CategoryFilter/CategoryFilter";
 import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
 import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
@@ -16,6 +17,7 @@ import TotalCard from "../components/ui/TotalCard/TotalCard";
 import WalletFilter from "../components/ui/WalletFilter/WalletFilter";
 import { useAuthStore } from "../stores/authStore";
 import { useMonthStore } from "../stores/monthStore";
+import { groupInvoiceRows } from "../utils/invoiceCycle";
 import { toastApiError } from "../utils/toast";
 
 function Expenses() {
@@ -81,7 +83,7 @@ function Expenses() {
       ? selectedCategoryId
       : "";
 
-  const filteredExpenses = expenses.filter((expense) => {
+  const expenseMatches = (expense: Expense) => {
     if (onlyPaid && !expense.paid) return false;
     if (effectiveWalletId !== "" && expense.walletId !== effectiveWalletId) {
       return false;
@@ -91,7 +93,9 @@ function Expenses() {
       return false;
     }
     return true;
-  });
+  };
+  const filteredExpenses = expenses.filter(expenseMatches);
+  const expenseRows = groupInvoiceRows(expenses, expenseMatches);
   const filteredTotal = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   const filteredPaid = filteredExpenses.reduce((sum, expense) => sum + (expense.paid ? expense.amount : 0), 0);
 
@@ -142,7 +146,7 @@ function Expenses() {
 
       {loading ? (
         <ListSkeleton />
-      ) : filteredExpenses.length > 0 ? (
+      ) : expenseRows.length > 0 ? (
         <div className="items-list-container">
           <div className="items-list-header">
             <div className="header-cell header-name-cell">Nome</div>
@@ -154,14 +158,22 @@ function Expenses() {
             <div className="header-cell header-status-cell">Status</div>
             <div className="header-cell header-actions-cell">Ações</div>
           </div>
-          {filteredExpenses.map(expense =>
-            <ExpenseItem
-              key={expense.id}
-              expense={expense}
+          {expenseRows.map((row) => row.type === "invoice" ? (
+            <InvoiceCycleItem
+              key={`invoice-${row.items[0].paymentMethodId}-${row.items[0].dueDate}`}
+              variant="expense"
+              items={row.items}
               onUpdate={reload}
-              onEdit={(e) => { setEditingExpense(e); setIsModalOpen(true); }}
+              onEdit={(expense) => { setEditingExpense(expense); setIsModalOpen(true); }}
             />
-          )}
+          ) : (
+            <ExpenseItem
+              key={row.item.id}
+              expense={row.item}
+              onUpdate={reload}
+              onEdit={(expense) => { setEditingExpense(expense); setIsModalOpen(true); }}
+            />
+          ))}
         </div>
       ) : (
         <div className="empty-state">
