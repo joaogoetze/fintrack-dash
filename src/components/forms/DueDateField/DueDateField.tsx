@@ -14,6 +14,7 @@ function DueDateField({ id, value, onChange, error }: DueDateFieldProps) {
       <DateInput
         id={id}
         value={value}
+        defaultToday
         onChange={onChange}
         aria-invalid={!!error}
       />

@@ -185,6 +185,7 @@ function PaymentModal({
           <DateInput
             id="payment-date"
             value={paymentDate}
+            defaultToday
             onChange={setPaymentDate}
           />
         </div>

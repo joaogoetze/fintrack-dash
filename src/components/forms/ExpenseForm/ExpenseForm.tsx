@@ -304,6 +304,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         <DateInput
           id="expense-date"
           value={date}
+          defaultToday
           onChange={(value) => {
             setDate(value);
             setPaid(Boolean(value));

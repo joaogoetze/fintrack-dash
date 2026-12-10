@@ -198,6 +198,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         <DateInput
           id="income-date"
           value={date}
+          defaultToday
           onChange={(value) => {
             setDate(value);
             setPaid(Boolean(value));
