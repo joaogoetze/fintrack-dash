@@ -54,7 +54,7 @@ export default function BalanceHero({
   const ranked = wallets
     .filter((wallet) => Number(wallet.balance) !== 0)
     .sort((a, b) => Number(b.balance) - Number(a.balance));
-  const parts = ranked.map((wallet, index) => ({
+  const parts = ranked.slice(0, 3).map((wallet, index) => ({
     id: wallet.id,
     name: wallet.name,
     balance: Number(wallet.balance),
@@ -71,6 +71,9 @@ export default function BalanceHero({
           Saldo das carteiras
         </span>
         <span className={`balance-hero-stock-value ${tone(stock)}`}>{formatCurrency(stock)}</span>
+        {ranked.length > 3 && (
+          <span className="balance-hero-stock-note">Carteiras com mais saldo</span>
+        )}
         {shownTotal > 0 && (
           <div className="balance-hero-bar" aria-hidden="true">
             {positive.map((part) => (
