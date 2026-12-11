@@ -85,7 +85,7 @@ function Dashboard() {
     const editableExpenseIds = new Set(expenses.map((expense) => expense.id));
 
     const walletSlices: ShareSlice[] = wallets
-        .filter((wallet) => wallet.balance > 0)
+        .filter((wallet) => Number(wallet.balance) !== 0)
         .map((wallet) => ({ label: wallet.name, value: Number(wallet.balance) }))
         .sort((a, b) => b.value - a.value);
 
@@ -154,6 +154,7 @@ function Dashboard() {
                     slices={walletSlices}
                     empty="Nenhuma carteira com saldo"
                     variant="pie"
+                    signed
                     action={{ label: "Ver carteiras", to: "/wallets" }}
                 />
             </div>}

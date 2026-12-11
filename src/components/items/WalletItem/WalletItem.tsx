@@ -4,10 +4,10 @@ import { useState } from "react";
 import type { Wallet } from "../../../types";
 import type { WalletDeleteImpact } from "../../../utils/deleteImpact";
 
-import { deleteWallet, getWalletDeleteImpact } from "../../../api/wallets";
+import { deleteWallet, getWalletDeleteImpact, restoreWallet } from "../../../api/wallets";
 import { walletDeleteMessage } from "../../../utils/deleteImpact";
 import { formatCurrency } from "../../../utils/formatters";
-import { toastApiError, toastWithUndo } from "../../../utils/toast";
+import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 
@@ -41,17 +41,13 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
   const handleDelete = () => {
     setIsDeleteModalOpen(false);
     setRemoved(true);
-    toastWithUndo("Carteira excluída", async () => {
-      setRemoved(false);
-    }, async () => {
-      try {
-        await deleteWallet(wallet.id);
-        onUpdate?.();
-      } catch (err) {
-        setRemoved(false);
-        throw err;
-      }
-    });
+    deleteWithUndo(
+      "Carteira excluída",
+      () => deleteWallet(wallet.id),
+      () => restoreWallet(wallet.id),
+      () => setRemoved(false),
+      () => onUpdate?.(),
+    );
   };
 
   if (removed) return null;

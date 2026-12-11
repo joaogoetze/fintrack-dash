@@ -83,7 +83,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
     if (!optionsReady) return;
     setFieldErrors({});
 
-    if (!isInvoice && paid && !date) {
+    if (!isInvoice && (paid || date) && !date) {
       setFieldErrors({ date: "Escolha a data do pagamento" });
       return;
     }

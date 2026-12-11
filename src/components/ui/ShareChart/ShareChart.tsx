@@ -43,6 +43,7 @@ interface ShareChartProps {
   option?: string;
   optionLabel?: string;
   onOptionChange?: (value: string) => void;
+  signed?: boolean;
 }
 
 function ShareChart({
@@ -57,6 +58,7 @@ function ShareChart({
   option,
   optionLabel,
   onOptionChange,
+  signed = false,
 }: ShareChartProps) {
   const [active, setActive] = useState<number | null>(null);
   const navigate = useNavigate();
@@ -64,28 +66,35 @@ function ShareChart({
     if (href) navigate(href);
   };
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
+  const positiveTotal = slices.filter((slice) => slice.value > 0).reduce((sum, slice) => sum + slice.value, 0);
+  const basis = signed ? positiveTotal : total;
   const groups = [...new Set(slices.map((slice) => slice.group ?? slice.label))];
   const groupColor = new Map(groups.map((group, index) => [group, COLORS[index % COLORS.length]]));
   const colored = slices.map((slice) => ({
     ...slice,
     color: groupColor.get(slice.group ?? slice.label) ?? COLORS[0],
-    percent: total > 0 ? Math.round((slice.value / total) * 100) : 0,
+    percent: slice.value > 0 && basis > 0 ? Math.round((slice.value / basis) * 100) : 0,
   }));
+  const figure = colored
+    .map((slice, index) => ({ slice, index }))
+    .filter(({ slice }) => !signed || slice.value > 0);
+  const figureTotal = figure.reduce((sum, item) => sum + item.slice.value, 0);
+  const isEmpty = signed ? colored.length === 0 : total <= 0;
   const radius = 58;
   const circumference = 2 * Math.PI * radius;
-  const gap = colored.length > 1 ? 3 : 0;
-  const arcs = colored.reduce<{ color: string; length: number; offset: number; span: number }[]>((list, slice) => {
+  const gap = figure.length > 1 ? 3 : 0;
+  const arcs = figure.reduce<{ color: string; length: number; offset: number; span: number }[]>((list, item) => {
     const used = list.reduce((sum, arc) => sum + arc.span, 0);
-    const span = (slice.value / total) * circumference;
+    const span = figureTotal > 0 ? (item.slice.value / figureTotal) * circumference : 0;
     const inset = span > gap * 2 ? gap : 0;
-    return [...list, { color: slice.color, length: span - inset, offset: used + inset / 2, span }];
+    return [...list, { color: item.slice.color, length: span - inset, offset: used + inset / 2, span }];
   }, []);
 
-  const wedges = colored.reduce<{ path: string; end: number }[]>((list, slice) => {
+  const wedges = figure.reduce<{ path: string; end: number }[]>((list, item) => {
     const used = list.length === 0
       ? -Math.PI / 2
       : list[list.length - 1].end;
-    const sweep = (slice.value / total) * Math.PI * 2;
+    const sweep = figureTotal > 0 ? (item.slice.value / figureTotal) * Math.PI * 2 : 0;
     const start = used;
     const end = used + sweep;
     const radiusPie = 72;
@@ -129,27 +138,27 @@ function ShareChart({
           <Link to={action.to} className="share-chart-action">{action.label}</Link>
         )}
       </div>
-      {total <= 0 ? (
+      {isEmpty ? (
         <p className="share-chart-empty">{empty}</p>
       ) : (
         <div className="share-chart-body" onMouseLeave={() => setActive(null)}>
-          {variant === "donut" ? (
+          {figureTotal <= 0 ? null : variant === "donut" ? (
             <div className="share-chart-figure donut">
               <svg viewBox="0 0 160 160" className="share-chart-svg">
                 {arcs.map((arc, index) => (
                   <circle
-                    key={`${colored[index].group ?? colored[index].label}-${colored[index].pending ? "pending" : "paid"}`}
-                    className={`${active === index ? "is-on" : active === null ? "" : "is-dim"}${colored[index].pending ? " is-pending" : ""}${colored[index].href ? " is-link" : ""}`}
+                    key={`${figure[index].slice.group ?? figure[index].slice.label}-${figure[index].slice.pending ? "pending" : "paid"}`}
+                    className={`${active === figure[index].index ? "is-on" : active === null ? "" : "is-dim"}${figure[index].slice.pending ? " is-pending" : ""}${figure[index].slice.href ? " is-link" : ""}`}
                     cx="80"
                     cy="80"
                     r={radius}
                     stroke={arc.color}
                     strokeDasharray={`${arc.length} ${circumference - arc.length}`}
                     strokeDashoffset={-arc.offset}
-                    onMouseEnter={() => setActive(index)}
-                    onClick={() => open(colored[index].href)}
+                    onMouseEnter={() => setActive(figure[index].index)}
+                    onClick={() => open(figure[index].slice.href)}
                   >
-                    <title>{`${colored[index].label} ${formatCurrency(colored[index].value)}`}</title>
+                    <title>{`${figure[index].slice.label} ${formatCurrency(figure[index].slice.value)}`}</title>
                   </circle>
                 ))}
               </svg>
@@ -158,35 +167,35 @@ function ShareChart({
                   {active === null ? "Total" : colored[active].label}
                 </span>
                 <span className="share-chart-center-value">
-                  {formatCurrency(active === null ? total : colored[active].value)}
+                  {formatCurrency(active === null ? basis : colored[active].value)}
                 </span>
               </div>
             </div>
           ) : (
             <div className="share-chart-figure pie">
               <svg viewBox="0 0 160 160" className="share-chart-pie">
-                {colored.length === 1 ? (
+                {figure.length === 1 ? (
                   <circle
                     cx="80"
                     cy="80"
                     r="72"
-                    fill={colored[0].color}
-                    className={`${colored[0].pending ? "is-pending" : ""}${colored[0].href ? " is-link" : ""}`.trim() || undefined}
-                    onMouseEnter={() => setActive(0)}
-                    onClick={() => open(colored[0].href)}
+                    fill={figure[0].slice.color}
+                    className={`${figure[0].slice.pending ? "is-pending" : ""}${figure[0].slice.href ? " is-link" : ""}`.trim() || undefined}
+                    onMouseEnter={() => setActive(figure[0].index)}
+                    onClick={() => open(figure[0].slice.href)}
                   >
-                    <title>{`${colored[0].label} ${formatCurrency(colored[0].value)}`}</title>
+                    <title>{`${figure[0].slice.label} ${formatCurrency(figure[0].slice.value)}`}</title>
                   </circle>
                 ) : wedges.map((wedge, index) => (
                   <path
-                    key={`${colored[index].group ?? colored[index].label}-${colored[index].pending ? "pending" : "paid"}`}
+                    key={`${figure[index].slice.group ?? figure[index].slice.label}-${figure[index].slice.pending ? "pending" : "paid"}`}
                     d={wedge.path}
-                    fill={colored[index].color}
-                    className={`${active === index ? "is-on" : active === null ? "" : "is-dim"}${colored[index].pending ? " is-pending" : ""}${colored[index].href ? " is-link" : ""}`}
-                    onMouseEnter={() => setActive(index)}
-                    onClick={() => open(colored[index].href)}
+                    fill={figure[index].slice.color}
+                    className={`${active === figure[index].index ? "is-on" : active === null ? "" : "is-dim"}${figure[index].slice.pending ? " is-pending" : ""}${figure[index].slice.href ? " is-link" : ""}`}
+                    onMouseEnter={() => setActive(figure[index].index)}
+                    onClick={() => open(figure[index].slice.href)}
                   >
-                    <title>{`${colored[index].label} ${formatCurrency(colored[index].value)}`}</title>
+                    <title>{`${figure[index].slice.label} ${formatCurrency(figure[index].slice.value)}`}</title>
                   </path>
                 ))}
               </svg>
@@ -208,7 +217,7 @@ function ShareChart({
                 />
                 <span className="share-chart-label">{slice.label}</span>
                 <span className="share-chart-value">
-                  {formatCurrency(slice.value)} · {slice.percent}%
+                  {slice.value > 0 ? `${formatCurrency(slice.value)} · ${slice.percent}%` : formatCurrency(slice.value)}
                 </span>
               </li>
             ))}

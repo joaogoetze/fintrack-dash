@@ -70,3 +70,8 @@ export function deleteExpense(id: number, scope?: "later"): Promise<void> {
     const query = scope === "later" ? "?scope=later" : "";
     return api.delete(`/expenses/${id}${query}`);
 }
+
+export function restoreExpense(id: number, scope?: "later"): Promise<void> {
+    const query = scope === "later" ? "?scope=later" : "";
+    return api.post(`/expenses/${id}/restore${query}`, {});
+}

@@ -18,20 +18,11 @@ function DateInput({
   return (
     <input
       id={id}
-      type={value ? "date" : "text"}
-      placeholder="Nenhuma data selecionada"
+      type="date"
       value={value}
       aria-invalid={ariaInvalid}
-      onFocus={(e) => {
-        e.target.type = "date";
-        if (defaultToday && !e.target.value) {
-          const today = todayLocal();
-          e.target.value = today;
-          onChange(today);
-        }
-      }}
-      onBlur={(e) => {
-        if (!e.target.value) e.target.type = "text";
+      onFocus={() => {
+        if (defaultToday && !value) onChange(todayLocal());
       }}
       onChange={(e) => onChange(e.target.value)}
     />

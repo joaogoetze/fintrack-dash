@@ -34,6 +34,10 @@ export function deleteWallet(id: number): Promise<void> {
     return api.delete(`/wallets/${id}`);
 }
 
+export function restoreWallet(id: number): Promise<void> {
+    return api.post(`/wallets/${id}/restore`, {});
+}
+
 const walletDeleteImpactSchema = z.object({
   paymentMethods: z.number(),
   incomes: z.number(),

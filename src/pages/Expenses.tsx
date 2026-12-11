@@ -85,7 +85,9 @@ function Expenses() {
 
   const expenseMatches = (expense: Expense) => {
     if (onlyPaid && !expense.paid) return false;
-    if (effectiveWalletId !== "" && expense.walletId !== effectiveWalletId) {
+    if (effectiveWalletId !== "" && expense.walletId !== effectiveWalletId
+      && expense.destinationWalletId !== effectiveWalletId
+      && expense.paymentMethodWalletId !== effectiveWalletId) {
       return false;
     }
     if (effectiveCategoryId === "nenhuma") return expense.categoryId == null;

@@ -25,3 +25,7 @@ export function updateRecurringTransaction(id: number, data: UpdateRecurringTran
 export function deleteRecurringTransaction(id: number): Promise<void> {
   return api.delete(`/recurring-transactions/${id}`);
 }
+
+export function restoreRecurringTransaction(id: number): Promise<void> {
+  return api.post(`/recurring-transactions/${id}/restore`, {});
+}

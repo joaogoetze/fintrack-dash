@@ -3,10 +3,10 @@ import { useState } from "react";
 
 import type { Income } from "../../../types";
 
-import { updateIncomePaid, deleteIncome } from "../../../api/incomes";
+import { updateIncomePaid, deleteIncome, restoreIncome } from "../../../api/incomes";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatCurrency, formatDate } from "../../../utils/formatters";
-import { toastApiError, toastWithUndo } from "../../../utils/toast";
+import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -65,17 +65,13 @@ function IncomeItem({ income, onUpdate, onEdit }: IncomeItemProps) {
   const handleDelete = () => {
     setIsDeleteModalOpen(false);
     setRemoved(true);
-    toastWithUndo("Receita excluída", async () => {
-      setRemoved(false);
-    }, async () => {
-      try {
-        await deleteIncome(income.id);
-        onUpdate?.();
-      } catch (err) {
-        setRemoved(false);
-        throw err;
-      }
-    });
+    deleteWithUndo(
+      "Receita excluída",
+      () => deleteIncome(income.id),
+      () => restoreIncome(income.id),
+      () => setRemoved(false),
+      () => onUpdate?.(),
+    );
   };
 
   const deleteMessage = income.paid

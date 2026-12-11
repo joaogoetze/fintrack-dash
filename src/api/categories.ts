@@ -42,6 +42,10 @@ export function deleteCategory(id: number): Promise<void> {
   return api.delete(`/categories/${id}`);
 }
 
+export function restoreCategory(id: number): Promise<void> {
+  return api.post(`/categories/${id}/restore`, {});
+}
+
 const categoryDeleteImpactSchema = z.object({
   expenses: z.number(),
   recurring: z.number(),

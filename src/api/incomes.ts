@@ -41,3 +41,7 @@ export function updateIncome(id: number, data: UpdateIncomeInput): Promise<Incom
 export function deleteIncome(id: number): Promise<void> {
     return api.delete(`/incomes/${id}`);
 }
+
+export function restoreIncome(id: number): Promise<void> {
+    return api.post(`/incomes/${id}/restore`, {});
+}

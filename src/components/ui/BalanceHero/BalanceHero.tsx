@@ -52,15 +52,16 @@ export default function BalanceHero({
 }: BalanceHeroProps) {
   const stock = wallets.reduce((sum, wallet) => sum + Number(wallet.balance), 0);
   const ranked = wallets
-    .filter((wallet) => wallet.balance > 0)
-    .sort((a, b) => b.balance - a.balance);
-  const parts = ranked.slice(0, 3).map((wallet, index) => ({
+    .filter((wallet) => Number(wallet.balance) !== 0)
+    .sort((a, b) => Number(b.balance) - Number(a.balance));
+  const parts = ranked.map((wallet, index) => ({
     id: wallet.id,
     name: wallet.name,
     balance: Number(wallet.balance),
     color: WALLET_COLORS[index % WALLET_COLORS.length],
   }));
-  const shownTotal = parts.reduce((sum, part) => sum + part.balance, 0);
+  const positive = parts.filter((part) => part.balance > 0);
+  const shownTotal = positive.reduce((sum, part) => sum + part.balance, 0);
 
   return (
     <section className="balance-hero" aria-label="Saldo das carteiras">
@@ -70,12 +71,9 @@ export default function BalanceHero({
           Saldo das carteiras
         </span>
         <span className={`balance-hero-stock-value ${tone(stock)}`}>{formatCurrency(stock)}</span>
-        {ranked.length > 3 && (
-          <span className="balance-hero-stock-note">Carteiras com mais saldo</span>
-        )}
         {shownTotal > 0 && (
           <div className="balance-hero-bar" aria-hidden="true">
-            {parts.map((part) => (
+            {positive.map((part) => (
               <span
                 key={part.id}
                 style={{ width: `${(part.balance / shownTotal) * 100}%`, background: part.color }}

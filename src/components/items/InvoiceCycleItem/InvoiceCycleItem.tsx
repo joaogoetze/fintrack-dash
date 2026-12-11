@@ -3,10 +3,10 @@ import { useState } from "react";
 
 import type { DueTransaction, Expense } from "../../../types";
 
-import { deleteExpense, updateExpensePaid } from "../../../api/expenses";
+import { deleteExpense, restoreExpense, updateExpensePaid } from "../../../api/expenses";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatCurrency, formatDate } from "../../../utils/formatters";
-import { toastApiError, toastWithUndo } from "../../../utils/toast";
+import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -260,17 +260,13 @@ function DueCycleChild({
   const remove = (scope?: "later") => {
     setDeleting(false);
     setRemoved(true);
-    toastWithUndo("Despesa excluída", async () => {
-      setRemoved(false);
-    }, async () => {
-      try {
-        await deleteExpense(item.id, scope);
-        onUpdate?.();
-      } catch (err) {
-        setRemoved(false);
-        throw err;
-      }
-    });
+    deleteWithUndo(
+      "Despesa excluída",
+      () => deleteExpense(item.id, scope),
+      () => restoreExpense(item.id, scope),
+      () => setRemoved(false),
+      () => onUpdate?.(),
+    );
   };
 
   if (removed) return null;

@@ -4,10 +4,10 @@ import { useState } from "react";
 import type { Category, CategoryEstimate } from "../../../types";
 import type { CategoryDeleteImpact } from "../../../utils/deleteImpact";
 
-import { deleteCategory, getCategoryDeleteImpact } from "../../../api/categories";
+import { deleteCategory, getCategoryDeleteImpact, restoreCategory } from "../../../api/categories";
 import { categoryDeleteMessage } from "../../../utils/deleteImpact";
 import { formatCurrency } from "../../../utils/formatters";
-import { toastApiError, toastWithUndo } from "../../../utils/toast";
+import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 
 import "./CategoryItem.css";
@@ -41,17 +41,13 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
   const handleDelete = () => {
     setIsDeleteModalOpen(false);
     setRemoved(true);
-    toastWithUndo("Categoria excluída", async () => {
-      setRemoved(false);
-    }, async () => {
-      try {
-        await deleteCategory(category.id);
-        onUpdate?.();
-      } catch (err) {
-        setRemoved(false);
-        throw err;
-      }
-    });
+    deleteWithUndo(
+      "Categoria excluída",
+      () => deleteCategory(category.id),
+      () => restoreCategory(category.id),
+      () => setRemoved(false),
+      () => onUpdate?.(),
+    );
   };
 
   const cap = estimate?.cap ?? 0;

@@ -3,9 +3,9 @@ import { useState } from "react";
 
 import type { RecurringTransaction } from "../../../types";
 
-import { deleteRecurringTransaction } from "../../../api/recurringTransactions";
+import { deleteRecurringTransaction, restoreRecurringTransaction } from "../../../api/recurringTransactions";
 import { formatCurrency, formatDate, formatMonth } from "../../../utils/formatters";
-import { toastWithUndo } from "../../../utils/toast";
+import { deleteWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -45,17 +45,13 @@ export default function RecurringTransactionItem({
   const handleDelete = () => {
     setIsDeleteModalOpen(false);
     setRemoved(true);
-    toastWithUndo("Recorrente excluída", async () => {
-      setRemoved(false);
-    }, async () => {
-      try {
-        await deleteRecurringTransaction(transaction.id);
-        onUpdate?.();
-      } catch (err) {
-        setRemoved(false);
-        throw err;
-      }
-    });
+    deleteWithUndo(
+      "Recorrente excluída",
+      () => deleteRecurringTransaction(transaction.id),
+      () => restoreRecurringTransaction(transaction.id),
+      () => setRemoved(false),
+      () => onUpdate?.(),
+    );
   };
 
   if (removed) return null;

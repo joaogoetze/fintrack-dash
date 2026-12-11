@@ -25,3 +25,7 @@ export function updatePaymentMethod(id: number, data: UpdatePaymentMethodInput):
 export function deletePaymentMethod(id: number): Promise<void> {
   return api.delete(`/payment-methods/${id}`);
 }
+
+export function restorePaymentMethod(id: number): Promise<void> {
+  return api.post(`/payment-methods/${id}/restore`, {});
+}

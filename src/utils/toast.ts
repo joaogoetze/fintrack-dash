@@ -12,6 +12,36 @@ export function toastApiError(err: unknown, fallback: string): void {
     toast.error(getErrorMessage(err, fallback));
 }
 
+export function deleteWithUndo(
+    message: string,
+    remove: () => Promise<void>,
+    restore: () => Promise<void>,
+    onFail: () => void,
+    onDone: () => void,
+): void {
+    void (async () => {
+        try {
+            await remove();
+        } catch (err) {
+            onFail();
+            toastApiError(err, "Não foi possível excluir");
+            return;
+        }
+        onDone();
+        toastWithUndo(message, async () => {
+            try {
+                await restore();
+            } catch (err) {
+                onFail();
+                toastApiError(err, "Não foi possível desfazer");
+                onDone();
+                return;
+            }
+            onDone();
+        });
+    })();
+}
+
 export function toastWithUndo(
     message: string,
     undo: () => Promise<void>,

@@ -3,10 +3,10 @@ import { useState } from "react";
 
 import type { Expense } from "../../../types";
 
-import { updateExpensePaid, deleteExpense } from "../../../api/expenses";
+import { updateExpensePaid, deleteExpense, restoreExpense } from "../../../api/expenses";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatDate, formatCurrency } from "../../../utils/formatters";
-import { toastApiError, toastWithUndo } from "../../../utils/toast";
+import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -79,17 +79,13 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
   const handleDelete = (scope?: "later") => {
     setIsDeleteModalOpen(false);
     setRemoved(true);
-    toastWithUndo("Despesa excluída", async () => {
-      setRemoved(false);
-    }, async () => {
-      try {
-        await deleteExpense(expense.id, scope);
-        onUpdate?.();
-      } catch (err) {
-        setRemoved(false);
-        throw err;
-      }
-    });
+    deleteWithUndo(
+      "Despesa excluída",
+      () => deleteExpense(expense.id, scope),
+      () => restoreExpense(expense.id, scope),
+      () => setRemoved(false),
+      () => onUpdate?.(),
+    );
   };
 
   const canDeleteLater = Boolean(

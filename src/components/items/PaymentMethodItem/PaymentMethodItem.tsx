@@ -3,8 +3,8 @@ import { useState } from "react";
 
 import type { PaymentMethod } from "../../../types";
 
-import { deletePaymentMethod } from "../../../api/paymentMethods";
-import { toastWithUndo } from "../../../utils/toast";
+import { deletePaymentMethod, restorePaymentMethod } from "../../../api/paymentMethods";
+import { deleteWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
 
@@ -23,17 +23,13 @@ function PaymentMethodItem({ method, onUpdate, onEdit }: PaymentMethodItemProps)
   const handleDelete = () => {
     setIsDeleteModalOpen(false);
     setRemoved(true);
-    toastWithUndo("Método de pagamento excluído", async () => {
-      setRemoved(false);
-    }, async () => {
-      try {
-        await deletePaymentMethod(method.id);
-        onUpdate?.();
-      } catch (err) {
-        setRemoved(false);
-        throw err;
-      }
-    });
+    deleteWithUndo(
+      "Método de pagamento excluído",
+      () => deletePaymentMethod(method.id),
+      () => restorePaymentMethod(method.id),
+      () => setRemoved(false),
+      () => onUpdate?.(),
+    );
   };
 
   if (removed) return null;
