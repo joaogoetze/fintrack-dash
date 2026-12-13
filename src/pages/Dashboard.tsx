@@ -126,7 +126,7 @@ function Dashboard() {
                     received={summary.paidIncome}
                     paid={summary.paidExpenses}
                     confirmed={summary.confirmedBalance}
-                    plannedIncome={summary.materializedRecurringIncome}
+                    plannedIncome={summary.projectedIncome}
                     plannedExpenses={summary.categoryEstimates.reduce((sum, item) => sum + item.cap, 0)}
                     projected={summary.projectedBalance}
                 />
