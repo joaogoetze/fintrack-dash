@@ -7,11 +7,10 @@ import {
   type CreateRecurringTransactionInput,
   type UpdateRecurringTransactionInput,
 } from "../types";
-import { api } from "./client";
+import { api, appendQuery } from "./client";
 
-export function getRecurringTransactions(type?: "income" | "expense"): Promise<RecurringTransactionsResponse> {
-  const query = type ? `?type=${type}` : "";
-  return api.get(`/recurring-transactions${query}`);
+export function getRecurringTransactions(type?: "income" | "expense", memberId?: number | ""): Promise<RecurringTransactionsResponse> {
+  return api.get(appendQuery("/recurring-transactions", { type, memberId }));
 }
 
 export function createRecurringTransaction(data: CreateRecurringTransactionInput): Promise<RecurringTransaction> {

@@ -11,15 +11,15 @@ import {
   type UpdateWalletInput,
   type WalletsResponse
 } from "../types";
-import { api } from "./client";
+import { api, appendQuery } from "./client";
 
 const walletsResponseSchema = z.object({
   wallets: z.array(walletSchema),
   total: z.number(),
 });
 
-export function getWallets(): Promise<WalletsResponse> {
-    return api.get("/wallets", walletsResponseSchema);
+export function getWallets(memberId?: number | ""): Promise<WalletsResponse> {
+    return api.get(appendQuery("/wallets", { memberId }), walletsResponseSchema);
 }
 
 export function createWallet(data: CreateWalletInput): Promise<Wallet> {

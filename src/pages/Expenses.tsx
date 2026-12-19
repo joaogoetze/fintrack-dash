@@ -16,6 +16,7 @@ import PrimaryButton from "../components/ui/PrimaryButton/PrimaryButton";
 import TotalCard from "../components/ui/TotalCard/TotalCard";
 import WalletFilter from "../components/ui/WalletFilter/WalletFilter";
 import { useAuthStore } from "../stores/authStore";
+import { useMemberFilterStore } from "../stores/memberFilterStore";
 import { useMonthStore } from "../stores/monthStore";
 import { groupInvoiceRows } from "../utils/invoiceCycle";
 import { toastApiError } from "../utils/toast";
@@ -23,9 +24,10 @@ import { toastApiError } from "../utils/toast";
 function Expenses() {
   const activeMonth = useMonthStore((state) => state.activeMonth);
   const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
+  const memberId = useMemberFilterStore((state) => state.memberId);
   const [reloadKey, setReloadKey] = useState(0);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const scopeKey = `${activeWorkspaceId ?? ""}:${activeMonth}`;
+  const scopeKey = `${activeWorkspaceId ?? ""}:${activeMonth}:${memberId}`;
   const requestKey = `${scopeKey}:${reloadKey}`;
   const loading = loadedKey === null || !loadedKey.startsWith(`${scopeKey}:`);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -47,7 +49,7 @@ function Expenses() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([getExpenses(activeMonth), getWallets(), getCategories()])
+    Promise.allSettled([getExpenses(activeMonth, memberId), getWallets(), getCategories()])
       .then((results) => {
         if (cancelled) return;
         const [expensesResult, walletsResult, categoriesResult] = results;
@@ -71,7 +73,7 @@ function Expenses() {
     return () => {
       cancelled = true;
     };
-  }, [activeMonth, requestKey]);
+  }, [activeMonth, memberId, requestKey]);
 
   const effectiveWalletId =
     selectedWalletId === "" || wallets.some((wallet) => wallet.id === selectedWalletId)
@@ -97,7 +99,10 @@ function Expenses() {
     return true;
   };
   const filteredExpenses = expenses.filter(expenseMatches);
-  const expenseRows = groupInvoiceRows(expenses, expenseMatches);
+  const hasFilter = onlyPaid || effectiveWalletId !== "" || effectiveCategoryId !== "";
+  const expenseRows = hasFilter
+    ? filteredExpenses.map((item) => ({ type: "item" as const, item }))
+    : groupInvoiceRows(expenses, () => true);
   const filteredTotal = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   const filteredPaid = filteredExpenses.reduce((sum, expense) => sum + (expense.paid ? expense.amount : 0), 0);
 

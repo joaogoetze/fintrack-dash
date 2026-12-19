@@ -12,6 +12,7 @@ import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
 import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
 import ShareChart, { type ShareSlice } from "../components/ui/ShareChart/ShareChart";
 import { useAuthStore } from "../stores/authStore";
+import { useMemberFilterStore } from "../stores/memberFilterStore";
 import { useMonthStore } from "../stores/monthStore";
 import { deletedEntityLabel } from "../utils/deletedEntityLabel";
 import { formatCurrency } from "../utils/formatters";
@@ -21,10 +22,11 @@ import { toastApiError } from "../utils/toast";
 function Dashboard() {
     const activeMonth = useMonthStore((state) => state.activeMonth);
     const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
+    const memberId = useMemberFilterStore((state) => state.memberId);
     const [summary, setSummary] = useState<Summary | null>(null);
     const [loadedKey, setLoadedKey] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
-    const requestKey = `${activeWorkspaceId ?? ""}:${activeMonth}:${reloadKey}`;
+    const requestKey = `${activeWorkspaceId ?? ""}:${activeMonth}:${memberId}:${reloadKey}`;
     const summaryState = loadedKey === requestKey
         ? (summary ? "ready" : "error")
         : "loading";
@@ -37,7 +39,7 @@ function Dashboard() {
 
     useEffect(() => {
         let cancelled = false;
-        getDashboard(activeMonth)
+        getDashboard(activeMonth, memberId)
             .then((data) => {
                 if (cancelled) return;
                 setSummary(data.summary);
@@ -58,7 +60,7 @@ function Dashboard() {
         return () => {
             cancelled = true;
         };
-    }, [activeMonth, activeWorkspaceId, reloadKey, requestKey]);
+    }, [activeMonth, activeWorkspaceId, memberId, reloadKey, requestKey]);
 
     const categoryTotals = new Map<string, { label: string; paid: number; unpaid: number }>();
     for (const expense of expenses) {

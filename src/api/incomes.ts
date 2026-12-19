@@ -10,7 +10,7 @@ import {
   type UpdateIncomeInput,
   type UpdateIncomePaidStatusInput
 } from "../types";
-import { api } from "./client";
+import { api, appendQuery } from "./client";
 
 const incomesResponseSchema = z.object({
   incomes: z.array(incomeSchema),
@@ -21,8 +21,8 @@ const incomesResponseSchema = z.object({
 
 type IncomesResponse = z.infer<typeof incomesResponseSchema>;
 
-export function getIncomes(activeMonth: string): Promise<IncomesResponse> {
-    return api.get(`/incomes/${activeMonth}`, incomesResponseSchema);
+export function getIncomes(activeMonth: string, memberId?: number | ""): Promise<IncomesResponse> {
+    return api.get(appendQuery(`/incomes/${activeMonth}`, { memberId }), incomesResponseSchema);
 }
 
 export function createIncome(data: CreateIncomeInput): Promise<Income> {

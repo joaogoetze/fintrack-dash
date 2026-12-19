@@ -49,9 +49,11 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
     });
   };
 
+  const needsWallet = kind !== "investment";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!walletsReady) return;
+    if (needsWallet && !walletsReady) return;
     setFieldErrors({});
 
     const days = kind === "invoice"
@@ -73,7 +75,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
       ? updatePaymentMethodSchema.safeParse({ name: name.trim(), kind, ...days })
       : createPaymentMethodSchema.safeParse({
           name: name.trim(),
-          walletId: walletId === "" ? undefined : walletId,
+          walletId: kind === "investment" || walletId === "" ? null : walletId,
           kind,
           ...days,
         });
@@ -84,7 +86,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
       Object.entries(errors).forEach(([key, val]) => {
         if (val?.[0]) fieldErrorsMap[key] = val[0];
       });
-      if (!isEdit && walletId === "") fieldErrorsMap.walletId = "Selecione uma carteira";
+      if (!isEdit && needsWallet && walletId === "") fieldErrorsMap.walletId = "Selecione uma carteira";
       setFieldErrors(fieldErrorsMap);
       return;
     }
@@ -138,6 +140,24 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
       </div>
 
       <div className="form-field">
+        <label htmlFor="payment-method-kind" className="required">Tipo</label>
+        <SelectField
+          id="payment-method-kind"
+          value={kind}
+          onChange={(e) => {
+            const value = e.target.value;
+            setKind(value === "invoice" || value === "investment" ? value : "immediate");
+            clearFieldError("walletId");
+          }}
+        >
+          <option value="immediate">Imediato</option>
+          <option value="invoice">Fatura</option>
+          <option value="investment">Investimento</option>
+        </SelectField>
+      </div>
+
+      {kind !== "investment" && (
+      <div className="form-field">
         <label htmlFor="payment-method-wallet" className="required">Carteira</label>
         {isEdit ? (
           <input
@@ -168,22 +188,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
         )}
         {fieldErrors.walletId && <span className="field-error">{fieldErrors.walletId}</span>}
       </div>
-
-      <div className="form-field">
-        <label htmlFor="payment-method-kind" className="required">Tipo</label>
-        <SelectField
-          id="payment-method-kind"
-          value={kind}
-          onChange={(e) => {
-            const value = e.target.value;
-            setKind(value === "invoice" || value === "investment" ? value : "immediate");
-          }}
-        >
-          <option value="immediate">Imediato</option>
-          <option value="invoice">Fatura</option>
-          <option value="investment">Investimento</option>
-        </SelectField>
-      </div>
+      )}
 
       {kind === "invoice" && (
         <>
@@ -224,7 +229,7 @@ function PaymentMethodForm({ initial, onClose, onSaved }: PaymentMethodFormProps
         <button type="button" className="btn-cancel" onClick={onClose}>
           Cancelar
         </button>
-        <button type="submit" className="btn-save" disabled={loading || !walletsReady}>
+        <button type="submit" className="btn-save" disabled={loading || (needsWallet && !walletsReady)}>
           {loading ? "Salvando..." : "Salvar"}
         </button>
       </div>

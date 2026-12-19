@@ -10,7 +10,7 @@ import {
   type Expense,
   type Wallet,
 } from "../types";
-import { api } from "./client";
+import { api, appendQuery } from "./client";
 
 const dashboardResponseSchema = z.object({
   summary: summarySchema,
@@ -39,6 +39,7 @@ function mapDue(item: z.infer<typeof dueTransactionsResponseSchema>[number]): Du
     paymentMethodId: item.paymentMethodId ?? null,
     paymentMethodName: item.paymentMethodName ?? undefined,
     paymentMethodKind: item.paymentMethodKind ?? null,
+    destinationWalletId: item.destinationWalletId ?? null,
     destinationWalletName: item.destinationWalletName ?? null,
     destinationWalletDeleted: item.destinationWalletDeleted,
     categoryId: item.categoryId ?? null,
@@ -54,8 +55,8 @@ function mapDue(item: z.infer<typeof dueTransactionsResponseSchema>[number]): Du
   };
 }
 
-export function getDashboard(activeMonth: string): Promise<DashboardResponse> {
-  return api.get(`/dashboard/${activeMonth}`, dashboardResponseSchema).then((data) => ({
+export function getDashboard(activeMonth: string, memberId?: number | ""): Promise<DashboardResponse> {
+  return api.get(appendQuery(`/dashboard/${activeMonth}`, { memberId }), dashboardResponseSchema).then((data) => ({
     summary: data.summary,
     dueTransactions: data.dueTransactions.map(mapDue),
     expenses: data.expenses,
@@ -63,10 +64,10 @@ export function getDashboard(activeMonth: string): Promise<DashboardResponse> {
   }));
 }
 
-export function getSummary(activeMonth: string): Promise<Summary> {
-    return api.get(`/dashboard/summary/${activeMonth}`, summarySchema);
+export function getSummary(activeMonth: string, memberId?: number | ""): Promise<Summary> {
+    return api.get(appendQuery(`/dashboard/summary/${activeMonth}`, { memberId }), summarySchema);
 }
 
-export function getDueTransactions(activeMonth: string): Promise<DueTransaction[]> {
-    return api.get(`/dashboard/dues/${activeMonth}`, dueTransactionsResponseSchema).then(data => data.map(mapDue));
+export function getDueTransactions(activeMonth: string, memberId?: number | ""): Promise<DueTransaction[]> {
+    return api.get(appendQuery(`/dashboard/dues/${activeMonth}`, { memberId }), dueTransactionsResponseSchema).then(data => data.map(mapDue));
 }

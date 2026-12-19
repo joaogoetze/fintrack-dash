@@ -1,13 +1,17 @@
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 
-import type { Expense, CreateExpenseInput, UpdateExpenseInput } from "../../../types";
+import type { Expense, CreateExpenseInput, UpdateExpenseInput, Wallet } from "../../../types";
 
 import { getCategories } from "../../../api/categories";
 import { createExpense, deleteExpense, updateExpense } from "../../../api/expenses";
 import { getPaymentMethods } from "../../../api/paymentMethods";
+import { getWallets } from "../../../api/wallets";
+import { useMemberFilterStore } from "../../../stores/memberFilterStore";
 import { createExpenseSchema, updateExpenseSchema } from "../../../types";
-import { toDateInputValue } from "../../../utils/formatters";
+import { formatCurrency, toDateInputValue } from "../../../utils/formatters";
 import { toastApiError, toastWithUndo } from "../../../utils/toast";
+import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
@@ -24,6 +28,7 @@ interface ExpenseFormProps {
 
 function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const isEdit = Boolean(initial);
+  const filterMemberId = useMemberFilterStore((state) => state.memberId);
 
   const [name, setName] = useState(initial?.name || "");
   const [amount, setAmount] = useState(initial?.amount ?? 0);
@@ -32,6 +37,9 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const [paid, setPaid] = useState(initial?.paid ?? false);
   const [paymentMethodId, setPaymentMethodId] = useState<number | "">(initial?.paymentMethodId || "");
   const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string; kind?: "immediate" | "invoice" | "investment" }[]>([]);
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [sourceWalletId, setSourceWalletId] = useState<number | "">(initial?.walletId || "");
+  const [destinationWalletId, setDestinationWalletId] = useState<number | "">(initial?.destinationWalletId || "");
   const [purchasedAt, setPurchasedAt] = useState(initial?.purchasedAt ? toDateInputValue(initial.purchasedAt) : "");
   const [installmentCount, setInstallmentCount] = useState(String(initial?.installmentCount ?? 1));
   const [categoryId, setCategoryId] = useState<number | "">(initial?.categoryId || "");
@@ -39,10 +47,12 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [membersReady, setMembersReady] = useState(false);
   const [methodsReady, setMethodsReady] = useState(false);
+  const [walletsReady, setWalletsReady] = useState(false);
   const [categoriesReady, setCategoriesReady] = useState(false);
   const id = initial?.id || null;
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [pendingSave, setPendingSave] = useState<UpdateExpenseInput | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -52,6 +62,14 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         setMethodsReady(true);
       } catch (err) {
         toastApiError(err, "Erro ao carregar métodos de pagamento");
+      }
+
+      try {
+        const { wallets } = await getWallets();
+        setWallets(wallets);
+        setWalletsReady(true);
+      } catch (err) {
+        toastApiError(err, "Erro ao carregar carteiras");
       }
 
       try {
@@ -76,7 +94,20 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
 
   const selectedMethod = paymentMethods.find((method) => method.id === paymentMethodId);
   const isInvoice = selectedMethod?.kind === "invoice" && !isEdit;
-  const optionsReady = membersReady && methodsReady && categoriesReady;
+  const isInvestment = selectedMethod?.kind === "investment";
+  const installmentCountValue = Number(installmentCount);
+  const showInstallmentTotal = isInvoice
+    && Number.isInteger(installmentCountValue)
+    && installmentCountValue > 1
+    && amount > 0;
+  const optionsReady = membersReady && methodsReady && categoriesReady && walletsReady;
+  const canApplyInstallments = Boolean(isEdit && initial?.installmentGroupId);
+  const canApplyLater = Boolean(
+    canApplyInstallments
+    && initial?.installmentIndex != null
+    && initial?.installmentCount != null
+    && initial.installmentIndex < initial.installmentCount
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,9 +130,19 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       setFieldErrors({ purchasedAt: "Data da compra é obrigatória" });
       return;
     }
-    const installmentCountValue = Number(installmentCount);
     if (isInvoice && (!Number.isInteger(installmentCountValue) || installmentCountValue < 1 || installmentCountValue > 48)) {
       setFieldErrors({ installmentCount: "Informe um número de parcelas entre 1 e 48" });
+      return;
+    }
+    if (isInvestment && (sourceWalletId === "" || destinationWalletId === "")) {
+      setFieldErrors({
+        ...(sourceWalletId === "" ? { walletId: "Selecione de onde sai" } : {}),
+        ...(destinationWalletId === "" ? { destinationWalletId: "Selecione para onde vai" } : {}),
+      });
+      return;
+    }
+    if (isInvestment && sourceWalletId === destinationWalletId) {
+      setFieldErrors({ destinationWalletId: "A carteira de destino deve ser diferente da origem" });
       return;
     }
 
@@ -111,7 +152,8 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       amount,
       date: isInvoice ? null : (date ? date : null),
       dueDate: isInvoice ? undefined : (dueDate ? dueDate : null),
-      walletId: null,
+      walletId: isInvestment && sourceWalletId !== "" ? sourceWalletId : null,
+      destinationWalletId: isInvestment && destinationWalletId !== "" ? destinationWalletId : null,
       paymentMethodId: paymentMethodId === "" ? null : paymentMethodId,
       purchasedAt: isInvoice ? purchasedAt : (initial?.purchasedAt ?? null),
       installmentCount: isInvoice ? installmentCountValue : 1,
@@ -135,36 +177,52 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       return;
     }
 
+    if (canApplyInstallments) {
+      setPendingSave(result.data as UpdateExpenseInput);
+      return;
+    }
+
+    await persist(result.data as CreateExpenseInput | UpdateExpenseInput);
+  };
+
+  const persist = async (data: CreateExpenseInput | UpdateExpenseInput, scope?: "later" | "all") => {
+    setPendingSave(null);
     setLoading(true);
     try {
       const snapshot = initial;
       const saved = snapshot
-        ? await updateExpense(snapshot.id, result.data as UpdateExpenseInput)
-        : await createExpense(result.data as CreateExpenseInput);
+        ? await updateExpense(snapshot.id, data as UpdateExpenseInput, scope)
+        : await createExpense(data as CreateExpenseInput);
 
       onSaved();
       onClose();
-      toastWithUndo("Despesa salva", async () => {
-        if (snapshot) {
-          await updateExpense(snapshot.id, {
-            id: snapshot.id,
-            name: snapshot.name,
-            amount: snapshot.amount,
-            date: snapshot.date,
-            dueDate: snapshot.dueDate,
-            paymentMethodId: snapshot.paymentMethodId,
-            purchasedAt: snapshot.purchasedAt,
-            installmentCount: snapshot.installmentCount,
-            categoryId: snapshot.categoryId,
-            paid: snapshot.paid,
-            memberId: snapshot.memberId ?? (result.data as UpdateExpenseInput).memberId,
-            recurringTransactionId: snapshot.recurringTransactionId,
-          });
-        } else {
-          await deleteExpense(saved.id);
-        }
-        onSaved();
-      });
+      if (snapshot && scope) {
+        toast.success("Despesa salva");
+      } else {
+        toastWithUndo("Despesa salva", async () => {
+          if (snapshot) {
+            await updateExpense(snapshot.id, {
+              id: snapshot.id,
+              name: snapshot.name,
+              amount: snapshot.amount,
+              date: snapshot.date,
+              dueDate: snapshot.dueDate,
+              walletId: snapshot.walletId,
+              destinationWalletId: snapshot.destinationWalletId,
+              paymentMethodId: snapshot.paymentMethodId,
+              purchasedAt: snapshot.purchasedAt,
+              installmentCount: snapshot.installmentCount,
+              categoryId: snapshot.categoryId,
+              paid: snapshot.paid,
+              memberId: snapshot.memberId ?? (data as UpdateExpenseInput).memberId,
+              recurringTransactionId: snapshot.recurringTransactionId,
+            });
+          } else {
+            await deleteExpense(saved.id);
+          }
+          onSaved();
+        });
+      }
     } catch (err) {
       toastApiError(err, "Erro ao salvar despesa");
     } finally {
@@ -201,23 +259,9 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         }}
         error={fieldErrors.memberId}
         defaultToCurrentUser={!isEdit}
+        defaultMemberId={isEdit ? undefined : filterMemberId}
         onReady={setMembersReady}
       />
-
-      <div className="form-field">
-        <label htmlFor="expense-value" className="required">Valor</label>
-        <CurrencyInput
-          id="expense-value"
-          value={amount}
-          onChange={(value) => {
-            setAmount(value);
-            clearFieldError("amount");
-          }}
-          aria-invalid={!!fieldErrors.amount}
-          aria-required
-        />
-        {fieldErrors.amount && <span className="field-error">{fieldErrors.amount}</span>}
-      </div>
 
       <div className="form-field">
         <label
@@ -250,61 +294,120 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
           <option value="">Selecione um método</option>
           {paymentMethods.map((method) => (
             <option key={method.id} value={method.id}>
-              {method.name}{method.walletName ? ` · ${method.walletName}` : ""}
+              {method.name}{method.kind !== "investment" && method.walletName ? ` · ${method.walletName}` : ""}
             </option>
           ))}
         </SelectField>
         {fieldErrors.paymentMethodId && <span className="field-error">{fieldErrors.paymentMethodId}</span>}
       </div>
 
-      {isInvoice ? (
+      {isInvestment && (
         <>
           <div className="form-field">
-            <label htmlFor="expense-purchased" className="required">Data da compra</label>
-            <DateInput
-              id="expense-purchased"
-              value={purchasedAt}
-              onChange={(value) => {
-                setPurchasedAt(value);
-                clearFieldError("purchasedAt");
+            <label htmlFor="expense-source" className="required">De onde sai</label>
+            <SelectField
+              id="expense-source"
+              value={sourceWalletId}
+              disabled={!walletsReady}
+              onChange={(e) => {
+                setSourceWalletId(e.target.value === "" ? "" : Number(e.target.value));
+                clearFieldError("walletId");
+                clearFieldError("destinationWalletId");
               }}
-            />
-            {fieldErrors.purchasedAt && <span className="field-error">{fieldErrors.purchasedAt}</span>}
+              aria-required
+              aria-invalid={!!fieldErrors.walletId}
+            >
+              <option value="">Selecione a origem</option>
+              {wallets.map((wallet) => (
+                <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
+              ))}
+            </SelectField>
+            {fieldErrors.walletId && <span className="field-error">{fieldErrors.walletId}</span>}
           </div>
           <div className="form-field">
-            <label htmlFor="expense-installments">Parcelas</label>
-            <input
-              id="expense-installments"
-              type="number"
-              min={1}
-              max={48}
-              value={installmentCount}
+            <label htmlFor="expense-dest" className="required">Para onde vai</label>
+            <SelectField
+              id="expense-dest"
+              value={destinationWalletId}
+              disabled={!walletsReady}
               onChange={(e) => {
-                setInstallmentCount(e.target.value);
-                clearFieldError("installmentCount");
+                setDestinationWalletId(e.target.value === "" ? "" : Number(e.target.value));
+                clearFieldError("destinationWalletId");
               }}
-              aria-invalid={!!fieldErrors.installmentCount}
-            />
-            {fieldErrors.installmentCount && <span className="field-error">{fieldErrors.installmentCount}</span>}
+              aria-required
+              aria-invalid={!!fieldErrors.destinationWalletId}
+            >
+              <option value="">Selecione o destino</option>
+              {wallets.map((wallet) => (
+                <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
+              ))}
+            </SelectField>
+            {fieldErrors.destinationWalletId && <span className="field-error">{fieldErrors.destinationWalletId}</span>}
           </div>
         </>
+      )}
+
+      {isInvoice && (
+        <div className="form-field">
+          <label htmlFor="expense-installments">Parcelas</label>
+          <input
+            id="expense-installments"
+            type="number"
+            min={1}
+            max={48}
+            value={installmentCount}
+            onChange={(e) => {
+              setInstallmentCount(e.target.value);
+              clearFieldError("installmentCount");
+            }}
+            aria-invalid={!!fieldErrors.installmentCount}
+          />
+          {fieldErrors.installmentCount && <span className="field-error">{fieldErrors.installmentCount}</span>}
+        </div>
+      )}
+
+      <div className="form-field">
+        <label htmlFor="expense-value" className="required">
+          {isInvoice ? "Valor da parcela" : "Valor"}
+        </label>
+        <CurrencyInput
+          id="expense-value"
+          value={amount}
+          onChange={(value) => {
+            setAmount(value);
+            clearFieldError("amount");
+          }}
+          aria-invalid={!!fieldErrors.amount}
+          aria-required
+        />
+        {showInstallmentTotal && (
+          <span className="field-hint">
+            {installmentCountValue}x de {formatCurrency(amount)} = {formatCurrency(Math.round(amount * 100) * installmentCountValue / 100)}
+          </span>
+        )}
+        {fieldErrors.amount && <span className="field-error">{fieldErrors.amount}</span>}
+      </div>
+
+      {isInvoice ? (
+        <div className="form-field">
+          <label htmlFor="expense-purchased" className="required">Data da compra</label>
+          <DateInput
+            id="expense-purchased"
+            value={purchasedAt}
+            onChange={(value) => {
+              setPurchasedAt(value);
+              clearFieldError("purchasedAt");
+            }}
+          />
+          {fieldErrors.purchasedAt && <span className="field-error">{fieldErrors.purchasedAt}</span>}
+        </div>
       ) : (
       <>
-      <DueDateField
-        id="expense-due-date"
-        value={dueDate}
-        onChange={(value) => {
-          setDueDate(value);
-          clearFieldError("dueDate");
-        }}
-        error={fieldErrors.dueDate}
-      />
       <div className="form-field">
         <label htmlFor="expense-date">Data do pagamento</label>
         <DateInput
           id="expense-date"
           value={date}
-          defaultToday
           onChange={(value) => {
             setDate(value);
             setPaid(Boolean(value));
@@ -315,6 +418,15 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         />
         {fieldErrors.date && <span className="field-error">{fieldErrors.date}</span>}
       </div>
+      <DueDateField
+        id="expense-due-date"
+        value={dueDate}
+        onChange={(value) => {
+          setDueDate(value);
+          clearFieldError("dueDate");
+        }}
+        error={fieldErrors.dueDate}
+      />
       </>
       )}
 
@@ -371,6 +483,19 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
           {loading ? "Salvando..." : "Salvar"}
         </button>
       </div>
+      <ConfirmDialog
+        isOpen={pendingSave != null}
+        title="Aplicar em quais parcelas?"
+        message="Aplicar esta alteração em quais parcelas? Data de pagamento, pago e vencimento ficam só nesta."
+        danger={false}
+        confirmText="Só esta"
+        secondaryText={canApplyLater ? "Esta e as próximas" : undefined}
+        tertiaryText="Todas"
+        onConfirm={() => pendingSave && void persist(pendingSave)}
+        onSecondary={canApplyLater ? () => pendingSave && void persist(pendingSave, "later") : undefined}
+        onTertiary={() => pendingSave && void persist(pendingSave, "all")}
+        onClose={() => setPendingSave(null)}
+      />
     </form>
   );
 }

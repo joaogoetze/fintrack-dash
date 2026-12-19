@@ -3,7 +3,7 @@ import { z } from "zod";
 const paymentMethodSchema = z.object({
   id: z.number(),
   name: z.string().min(1, "Nome é obrigatório"),
-  walletId: z.number(),
+  walletId: z.number().nullable(),
   walletName: z.string().optional(),
   walletMemberId: z.number().nullable().optional(),
   kind: z.enum(["immediate", "invoice", "investment"]).default("immediate"),
@@ -28,9 +28,14 @@ export const createPaymentMethodSchema = paymentMethodSchema
     closingDay: true,
     dueDay: true,
   })
-  .partial({ kind: true, closingDay: true, dueDay: true })
+  .partial({ walletId: true, kind: true, closingDay: true, dueDay: true })
   .extend({
     name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
+  })
+  .superRefine((value, ctx) => {
+    if (value.kind !== "investment" && value.walletId == null) {
+      ctx.addIssue({ code: "custom", message: "Selecione uma carteira", path: ["walletId"] });
+    }
   });
 
 export type CreatePaymentMethodInput = z.infer<typeof createPaymentMethodSchema>;

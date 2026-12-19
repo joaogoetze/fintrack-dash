@@ -14,6 +14,7 @@ const incomeSchema = z.object({
   memberId: z.number().nullable().optional(),
   dueDate: z.string().date("Data de vencimento inválida").nullable(),
   paid: z.boolean(),
+  projected: z.boolean().optional(),
   deletedAt: z.coerce.date().nullable().optional(),
 });
 
@@ -25,6 +26,7 @@ export const createIncomeSchema = incomeSchema
     recurringTransactionId: true,
     dueDate: true,
     paid: true,
+    projected: true,
   })
   .extend({
     name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
@@ -44,6 +46,7 @@ export const updateIncomeSchema = incomeSchema
     paymentMethodId: true,
     recurringTransactionId: true,
     paid: true,
+    projected: true,
   })
   .extend({
     name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),

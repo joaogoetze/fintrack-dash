@@ -41,14 +41,16 @@ function PaymentMethodItem({ method, onUpdate, onEdit }: PaymentMethodItemProps)
           <div className="payment-method-icon">
             <CreditCard size={20} />
           </div>
-          <MemberAvatar memberId={method.walletMemberId} />
+          {method.kind !== "investment" && <MemberAvatar memberId={method.walletMemberId} />}
           <div className="payment-method-text">
             <div className="payment-method-name" title={method.name}>
               {method.name}
               {method.kind === "invoice" && <span className="payment-method-wallet"> · Fatura</span>}
               {method.kind === "investment" && <span className="payment-method-wallet"> · Investimento</span>}
             </div>
-            <div className="payment-method-wallet">{method.walletName}</div>
+            {method.kind !== "investment" && (
+              <div className="payment-method-wallet">{method.walletName}</div>
+            )}
           </div>
         </div>
         <div className="item-actions">

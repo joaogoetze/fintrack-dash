@@ -158,6 +158,8 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
         mode={transaction.type === "income" ? "receive" : "pay"}
         initialPaymentMethodId={transaction.paymentMethodId}
         initialWalletId={transaction.walletId}
+        initialSourceWalletId={transaction.walletId}
+        initialDestinationWalletId={transaction.destinationWalletId}
         initialDate={transaction.date || transaction.dueDate}
         invoiceExpenseId={isInvoice ? transaction.id : undefined}
         showCategory={transaction.type === "expense"}

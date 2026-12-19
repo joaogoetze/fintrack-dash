@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { Wallet } from "../../../types";
 import { createTransfer } from "../../../api/transfers";
 import { createTransferSchema } from "../../../types";
-import { formatCurrency, todayLocal } from "../../../utils/formatters";
+import { formatCurrency } from "../../../utils/formatters";
 import { toastApiError } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
@@ -29,7 +29,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
     wallets[1]?.id || wallets[0]?.id || 0
   );
   const [amount, setAmount] = useState<number>(0);
-  const [date, setDate] = useState<string>(todayLocal());
+  const [date, setDate] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});

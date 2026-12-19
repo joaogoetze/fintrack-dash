@@ -10,7 +10,7 @@ import {
   type UpdateExpenseInput,
   type UpdateExpensePaidStatusInput
 } from "../types";
-import { api } from "./client";
+import { api, appendQuery } from "./client";
 
 const expensesResponseSchema = z.object({
   expenses: z.array(expenseSchema),
@@ -21,8 +21,8 @@ const expensesResponseSchema = z.object({
 
 type ExpensesResponse = z.infer<typeof expensesResponseSchema>;
 
-export function getExpenses(activeMonth: string): Promise<ExpensesResponse> {
-    return api.get(`/expenses/${activeMonth}`, expensesResponseSchema);
+export function getExpenses(activeMonth: string, memberId?: number | ""): Promise<ExpensesResponse> {
+    return api.get(appendQuery(`/expenses/${activeMonth}`, { memberId }), expensesResponseSchema);
 }
 
 export function createExpense(data: CreateExpenseInput): Promise<Expense> {
@@ -62,8 +62,9 @@ export function getInvoiceCycle(id: number): Promise<{ count: number; total: num
     return api.get(`/expenses/${id}/invoice-cycle`, invoiceCycleSchema);
 }
 
-export function updateExpense(id: number, data: UpdateExpenseInput): Promise<Expense> {
-    return api.put(`/expenses/${id}`, data, updateExpenseSchema, expenseSchema);
+export function updateExpense(id: number, data: UpdateExpenseInput, scope?: "later" | "all"): Promise<Expense> {
+    const query = scope ? `?scope=${scope}` : "";
+    return api.put(`/expenses/${id}${query}`, data, updateExpenseSchema, expenseSchema);
 }
 
 export function deleteExpense(id: number, scope?: "later"): Promise<void> {

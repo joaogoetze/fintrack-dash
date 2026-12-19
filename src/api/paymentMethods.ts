@@ -8,10 +8,10 @@ import {
   type UpdatePaymentMethodInput,
   type PaymentMethodsResponse,
 } from "../types";
-import { api } from "./client";
+import { api, appendQuery } from "./client";
 
-export function getPaymentMethods(): Promise<PaymentMethodsResponse> {
-  return api.get("/payment-methods", paymentMethodsResponseSchema);
+export function getPaymentMethods(memberId?: number | ""): Promise<PaymentMethodsResponse> {
+  return api.get(appendQuery("/payment-methods", { memberId }), paymentMethodsResponseSchema);
 }
 
 export function createPaymentMethod(data: CreatePaymentMethodInput): Promise<PaymentMethod> {

@@ -10,11 +10,13 @@ interface ConfirmDialogProps {
   note?: string;
   confirmText?: string;
   secondaryText?: string;
+  tertiaryText?: string;
   cancelText?: string;
   danger?: boolean;
   confirmDisabled?: boolean;
   onConfirm: () => void;
   onSecondary?: () => void;
+  onTertiary?: () => void;
   onClose: () => void;
 }
 
@@ -26,13 +28,17 @@ function ConfirmDialog({
   note,
   confirmText = "Confirmar",
   secondaryText,
+  tertiaryText,
   cancelText = "Cancelar",
   danger = true,
   confirmDisabled = false,
   onConfirm,
   onSecondary,
+  onTertiary,
   onClose,
 }: ConfirmDialogProps) {
+  const actionClass = danger ? "btn-danger" : "btn-save";
+
   return (
     <DynamicModal isOpen={isOpen} onClose={onClose} title={title}>
       <div className="confirm-dialog">
@@ -56,15 +62,20 @@ function ConfirmDialog({
           </button>
           <button
             type="button"
-            className={danger ? "btn-danger" : "btn-save"}
+            className={actionClass}
             onClick={onConfirm}
             disabled={confirmDisabled}
           >
             {confirmText}
           </button>
           {secondaryText && onSecondary && (
-            <button type="button" className="btn-danger" onClick={onSecondary}>
+            <button type="button" className={actionClass} onClick={onSecondary}>
               {secondaryText}
+            </button>
+          )}
+          {tertiaryText && onTertiary && (
+            <button type="button" className={actionClass} onClick={onTertiary}>
+              {tertiaryText}
             </button>
           )}
         </div>

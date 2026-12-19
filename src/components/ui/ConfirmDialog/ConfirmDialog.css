@@ -4,6 +4,10 @@
   gap: 16px;
 }
 
+.confirm-dialog .form-actions {
+  flex-wrap: wrap;
+}
+
 .confirm-dialog-copy {
   display: flex;
   flex-direction: column;

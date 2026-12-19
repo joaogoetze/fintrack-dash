@@ -1,4 +1,4 @@
-          import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Wallet } from "../types";
 
@@ -11,15 +11,18 @@ import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
 import PrimaryButton from "../components/ui/PrimaryButton/PrimaryButton";
 import TotalCard from "../components/ui/TotalCard/TotalCard";
 import { useAuthStore } from "../stores/authStore";
+import { useMemberFilterStore } from "../stores/memberFilterStore";
 import { toastApiError } from "../utils/toast";
 
 function Wallets() {
     const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
+    const memberId = useMemberFilterStore((state) => state.memberId);
     const [wallets, setWallets] = useState<Wallet[]>([]);
+    const [transferWallets, setTransferWallets] = useState<Wallet[]>([]);
     const [total, setTotal] = useState(0);
     const [reloadKey, setReloadKey] = useState(0);
     const [loadedKey, setLoadedKey] = useState<string | null>(null);
-    const scopeKey = String(activeWorkspaceId ?? "");
+    const scopeKey = `${activeWorkspaceId ?? ""}:${memberId}`;
     const requestKey = `${scopeKey}:${reloadKey}`;
     const loading = loadedKey === null || !loadedKey.startsWith(`${scopeKey}:`);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -32,22 +35,25 @@ function Wallets() {
 
     useEffect(() => {
         let cancelled = false;
-        getWallets()
-            .then(({ wallets, total }) => {
+        Promise.allSettled([getWallets(memberId), getWallets()])
+            .then((results) => {
                 if (cancelled) return;
-                setWallets(wallets);
-                setTotal(total);
-                setLoadedKey(requestKey);
-            })
-            .catch((err) => {
-                if (cancelled) return;
-                toastApiError(err, "Erro ao carregar carteiras");
+                const [filtered, all] = results;
+                if (filtered.status === "fulfilled") {
+                    setWallets(filtered.value.wallets);
+                    setTotal(filtered.value.total);
+                } else {
+                    toastApiError(filtered.reason, "Erro ao carregar carteiras");
+                }
+                if (all.status === "fulfilled") {
+                    setTransferWallets(all.value.wallets);
+                }
                 setLoadedKey(requestKey);
             });
         return () => {
             cancelled = true;
         };
-    }, [requestKey]);
+    }, [memberId, requestKey]);
 
 
     return (
@@ -55,7 +61,7 @@ function Wallets() {
             <div className="page-header with-total">
                 <TotalCard label="Total" value={total} loading={loading} />
                 <div className="page-header-actions">
-                    {wallets.length > 1 && (
+                    {transferWallets.length > 1 && (
                         <PrimaryButton buttonText="Transferir" onClick={() => setIsTransferModalOpen(true)} />
                     )}
                     <PrimaryButton buttonText="+ Carteira" onClick={() => { setEditingWallet(undefined); setIsModalOpen(true); }} />
@@ -67,7 +73,7 @@ function Wallets() {
                 title="Transferir entre carteiras"
             >
                 <TransferForm
-                    wallets={wallets}
+                    wallets={transferWallets}
                     onClose={() => setIsTransferModalOpen(false)}
                     onSaved={reload}
                 />

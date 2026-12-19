@@ -6,6 +6,7 @@ import { getCategories } from "../../../api/categories";
 import { getPaymentMethods } from "../../../api/paymentMethods";
 import { createRecurringTransaction, deleteRecurringTransaction, updateRecurringTransaction } from "../../../api/recurringTransactions";
 import { getWallets } from "../../../api/wallets";
+import { useMemberFilterStore } from "../../../stores/memberFilterStore";
 import {
   createRecurringTransactionSchema,
   updateRecurringTransactionSchema,
@@ -26,6 +27,7 @@ interface RecurringTransactionFormProps {
 
 function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransactionFormProps) {
   const isEdit = Boolean(initial);
+  const filterMemberId = useMemberFilterStore((state) => state.memberId);
 
   const [type, setType] = useState<"income" | "expense">(initial?.type || "expense");
   const [name, setName] = useState(initial?.name || "");
@@ -42,7 +44,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
   const [walletId, setWalletId] = useState<number | "">(initial?.walletId || "");
   const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
-  const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string }[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<{ id: number; name: string; walletName?: string; kind?: "immediate" | "invoice" | "investment" }[]>([]);
   const [wallets, setWallets] = useState<{ id: number; name: string }[]>([]);
   const [membersReady, setMembersReady] = useState(false);
   const [categoriesReady, setCategoriesReady] = useState(false);
@@ -245,6 +247,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
         }}
         error={fieldErrors.memberId}
         defaultToCurrentUser={!isEdit}
+        defaultMemberId={isEdit ? undefined : filterMemberId}
         onReady={setMembersReady}
       />
 
@@ -349,7 +352,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
             <option value="">Nenhum</option>
             {paymentMethods.map((method) => (
               <option key={method.id} value={method.id}>
-                {method.name}{method.walletName ? ` · ${method.walletName}` : ""}
+                {method.name}{method.kind !== "investment" && method.walletName ? ` · ${method.walletName}` : ""}
               </option>
             ))}
           </SelectField>

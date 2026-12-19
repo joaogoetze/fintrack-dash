@@ -10,17 +10,19 @@ import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
 import PrimaryButton from "../components/ui/PrimaryButton/PrimaryButton";
 import TotalCard from "../components/ui/TotalCard/TotalCard";
 import { useAuthStore } from "../stores/authStore";
+import { useMemberFilterStore } from "../stores/memberFilterStore";
 import { toastApiError } from "../utils/toast";
 
 import "./RecurringTransactions.css";
 
 export function RecurringTransactions() {
   const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
+  const memberId = useMemberFilterStore((state) => state.memberId);
   const [items, setItems] = useState<RecurringTransaction[]>([]);
   const [netAmount, setNetAmount] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const scopeKey = String(activeWorkspaceId ?? "");
+  const scopeKey = `${activeWorkspaceId ?? ""}:${memberId}`;
   const requestKey = `${scopeKey}:${reloadKey}`;
   const loading = loadedKey === null || !loadedKey.startsWith(`${scopeKey}:`);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -30,7 +32,7 @@ export function RecurringTransactions() {
 
   useEffect(() => {
     let cancelled = false;
-    getRecurringTransactions()
+    getRecurringTransactions(undefined, memberId)
       .then((res) => {
         if (cancelled) return;
         setItems(res.recurringTransactions);
@@ -45,7 +47,7 @@ export function RecurringTransactions() {
     return () => {
       cancelled = true;
     };
-  }, [requestKey]);
+  }, [memberId, requestKey]);
 
   return (
     <div className="page-container">

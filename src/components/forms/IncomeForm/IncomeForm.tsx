@@ -4,6 +4,7 @@ import type { Income, CreateIncomeInput, UpdateIncomeInput } from "../../../type
 
 import { createIncome, deleteIncome, updateIncome } from "../../../api/incomes";
 import { getWallets } from "../../../api/wallets";
+import { useMemberFilterStore } from "../../../stores/memberFilterStore";
 import { createIncomeSchema, updateIncomeSchema } from "../../../types";
 import { toDateInputValue } from "../../../utils/formatters";
 import { toastApiError, toastWithUndo } from "../../../utils/toast";
@@ -23,12 +24,14 @@ interface IncomeFormProps {
 
 function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
   const isEdit = Boolean(initial);
+  const filterMemberId = useMemberFilterStore((state) => state.memberId);
 
   const [name, setName] = useState(initial?.name || "");
   const [amount, setAmount] = useState(initial?.amount ?? 0);
   const [date, setDate] = useState(initial?.date ? toDateInputValue(initial.date) : "");
   const [dueDate, setDueDate] = useState(initial?.dueDate ? toDateInputValue(initial.dueDate) : "");
   const [paid, setPaid] = useState(initial?.paid ?? false);
+  const [projected, setProjected] = useState(initial?.projected ?? Boolean(initial?.dueDate));
   const id = initial?.id || null;
   const [walletId, setWalletId] = useState<number | "">(initial?.walletId || "");
   const [memberId, setMemberId] = useState<number | "">(initial?.memberId ?? "");
@@ -86,6 +89,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
       paymentMethodId: null,
       recurringTransactionId: initial?.recurringTransactionId ?? null,
       paid: Boolean(date),
+      projected,
       memberId: memberId === "" ? undefined : memberId,
     };
 
@@ -121,6 +125,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
             dueDate: snapshot.dueDate,
             walletId: snapshot.walletId,
             paid: snapshot.paid,
+            projected: snapshot.projected,
             memberId: snapshot.memberId ?? (result.data as UpdateIncomeInput).memberId,
             recurringTransactionId: snapshot.recurringTransactionId,
           });
@@ -165,6 +170,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         }}
         error={fieldErrors.memberId}
         defaultToCurrentUser={!isEdit}
+        defaultMemberId={isEdit ? undefined : filterMemberId}
         onReady={setMembersReady}
       />
 
@@ -183,22 +189,11 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         {fieldErrors.amount && <span className="field-error">{fieldErrors.amount}</span>}
       </div>
 
-      <DueDateField
-        id="income-due-date"
-        value={dueDate}
-        onChange={(value) => {
-          setDueDate(value);
-          clearFieldError("dueDate");
-        }}
-        error={fieldErrors.dueDate}
-      />
-
       <div className="form-field">
         <label htmlFor="income-date">Data do recebimento</label>
         <DateInput
           id="income-date"
           value={date}
-          defaultToday
           onChange={(value) => {
             setDate(value);
             setPaid(Boolean(value));
@@ -209,6 +204,17 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         />
         {fieldErrors.date && <span className="field-error">{fieldErrors.date}</span>}
       </div>
+
+      <DueDateField
+        id="income-due-date"
+        value={dueDate}
+        onChange={(value) => {
+          setDueDate(value);
+          if (value) setProjected(true);
+          clearFieldError("dueDate");
+        }}
+        error={fieldErrors.dueDate}
+      />
 
       <div className="form-field">
         <label
@@ -254,6 +260,21 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
         </label>
         <span className="field-hint">
           Preencher a data marca como recebida. Desmarcar apaga a data. Sem data, fica pendente e a data fica no vencimento.
+        </span>
+      </div>
+
+      <div className="form-field form-field-checkbox">
+        <label htmlFor="income-projected">
+          <input
+            id="income-projected"
+            type="checkbox"
+            checked={projected}
+            onChange={(e) => setProjected(e.target.checked)}
+          />
+          Prevista
+        </label>
+        <span className="field-hint">
+          Soma em receitas previstas do mês, mesmo sem vencimento. Preencher o vencimento marca.
         </span>
       </div>
 

@@ -10,11 +10,10 @@ interface DueDateFieldProps {
 function DueDateField({ id, value, onChange, error }: DueDateFieldProps) {
   return (
     <div className="form-field">
-      <label htmlFor={id}>Vencimento</label>
+      <label htmlFor={id}>Vencimento (opcional)</label>
       <DateInput
         id={id}
         value={value}
-        defaultToday
         onChange={onChange}
         aria-invalid={!!error}
       />

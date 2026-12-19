@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-
 import { ChevronDown, LogOut, Moon, Settings, Sun, WalletCards } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useAuthStore } from "../../../stores/authStore";
 import { useThemeStore } from "../../../stores/themeStore";
@@ -15,18 +15,41 @@ export const WorkspaceSelector: React.FC = () => {
   const setTheme = useThemeStore((state) => state.setTheme);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
+  const widgetRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+
+  const closeMenu = () => setIsMenuOpen(false);
+
+  const openMenu = () => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (rect) {
+      setMenuPos({
+        top: rect.bottom + 8,
+        right: Math.max(8, window.innerWidth - rect.right),
+      });
+    }
+    setIsMenuOpen(true);
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setIsMenuOpen(false);
-      }
+      const target = e.target as Node;
+      if (widgetRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      closeMenu();
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeMenu();
     };
     if (isMenuOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("keydown", handleEscape);
     }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, [isMenuOpen]);
 
   if (!user) return null;
@@ -53,13 +76,14 @@ export const WorkspaceSelector: React.FC = () => {
 
       <NotificationsPopover />
 
-      <div className="user-profile-widget" ref={menuRef}>
+      <div className="user-profile-widget" ref={widgetRef}>
         <button
           type="button"
+          ref={buttonRef}
           className="user-avatar-button"
-          onClick={() => setIsMenuOpen((open) => !open)}
+          onClick={() => (isMenuOpen ? closeMenu() : openMenu())}
           aria-expanded={isMenuOpen}
-          aria-haspopup="menu"
+          aria-haspopup="dialog"
           title={user.name}
         >
           {user.avatarUrl ? (
@@ -71,8 +95,14 @@ export const WorkspaceSelector: React.FC = () => {
           )}
         </button>
 
-        {isMenuOpen && (
-          <div className="user-menu" role="menu">
+        {isMenuOpen && createPortal(
+          <div
+            className="user-menu"
+            ref={menuRef}
+            role="dialog"
+            aria-label="Conta"
+            style={{ top: menuPos.top, right: menuPos.right }}
+          >
             <div className="user-menu-header">
               <span className="user-menu-name">{user.name}</span>
               <span className="user-menu-email">{user.email}</span>
@@ -80,9 +110,8 @@ export const WorkspaceSelector: React.FC = () => {
             <button
               type="button"
               className="user-menu-item"
-              role="menuitem"
               onClick={() => {
-                setIsMenuOpen(false);
+                closeMenu();
                 setIsModalOpen(true);
               }}
             >
@@ -116,13 +145,13 @@ export const WorkspaceSelector: React.FC = () => {
             <button
               type="button"
               className="user-menu-item user-menu-item-danger"
-              role="menuitem"
               onClick={logout}
             >
               <LogOut size={16} />
               Sair
             </button>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
 

@@ -1,9 +1,12 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import { useAuthStore } from "../../../stores/authStore";
+import { useMemberFilterStore } from "../../../stores/memberFilterStore";
 import { useMonthStore } from "../../../stores/monthStore";
 import { MONTH_PATTERN } from "../../../utils/monthUtils";
 import MonthSlider from "../../ui/MonthSlider/MonthSlider";
+import MemberFilter from "../MemberFilter/MemberFilter";
 import NavigationBar from "../NavigationBar/NavigationBar";
 import WorkspaceSelector from "../WorkspaceSelector/WorkspaceSelector";
 
@@ -16,6 +19,8 @@ function Header() {
   const [params, setParams] = useSearchParams();
   const activeMonth = useMonthStore((state) => state.activeMonth);
   const setActiveMonth = useMonthStore((state) => state.setActiveMonth);
+  const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
+  const clearMemberFilter = useMemberFilterStore((state) => state.clear);
   const monthSliderInactive = MONTH_INACTIVE_PATHS.has(pathname);
   const urlMonthRef = useRef(params.get("month"));
 
@@ -36,6 +41,10 @@ function Header() {
     }
   }, [activeMonth, params, setActiveMonth, setParams]);
 
+  useEffect(() => {
+    clearMemberFilter();
+  }, [activeWorkspaceId, clearMemberFilter]);
+
   return (
     <header className="app-header">
       <div className="header-container">
@@ -43,6 +52,7 @@ function Header() {
           <NavigationBar />
           <div className="header-tools">
             <MonthSlider inactive={monthSliderInactive} />
+            <MemberFilter />
             <WorkspaceSelector />
           </div>
         </div>

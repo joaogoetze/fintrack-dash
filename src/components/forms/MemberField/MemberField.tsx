@@ -13,10 +13,11 @@ interface MemberFieldProps {
   onChange: (value: number | "") => void;
   error?: string;
   defaultToCurrentUser: boolean;
+  defaultMemberId?: number | "";
   onReady?: (ready: boolean) => void;
 }
 
-function MemberField({ id, value, onChange, error, defaultToCurrentUser, onReady }: MemberFieldProps) {
+function MemberField({ id, value, onChange, error, defaultToCurrentUser, defaultMemberId, onReady }: MemberFieldProps) {
   const userId = useAuthStore((state) => state.user?.id);
   const workspaceId = useAuthStore((state) => state.activeWorkspaceId);
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
@@ -24,6 +25,11 @@ function MemberField({ id, value, onChange, error, defaultToCurrentUser, onReady
   const appliedDefault = useRef(false);
   const selectCurrentUser = useEffectEvent((data: WorkspaceMember[]) => {
     if (!defaultToCurrentUser || appliedDefault.current) return;
+    if (defaultMemberId !== undefined && defaultMemberId !== "") {
+      appliedDefault.current = true;
+      onChange(defaultMemberId);
+      return;
+    }
     const current = data.find((member) => member.userId === userId);
     if (!current) return;
     appliedDefault.current = true;

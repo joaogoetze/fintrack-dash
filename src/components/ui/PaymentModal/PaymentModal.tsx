@@ -29,6 +29,8 @@ interface PaymentModalProps {
   onConfirm: (payload: PaymentConfirm) => void;
   initialPaymentMethodId?: number | null;
   initialWalletId?: number | null;
+  initialSourceWalletId?: number | null;
+  initialDestinationWalletId?: number | null;
   mode?: "pay" | "receive";
   initialDate?: string | null;
   invoiceExpenseId?: number | null;
@@ -44,6 +46,8 @@ function PaymentModal({
   onConfirm,
   initialPaymentMethodId,
   initialWalletId,
+  initialSourceWalletId,
+  initialDestinationWalletId,
   mode = "pay",
   initialDate,
   invoiceExpenseId,
@@ -71,8 +75,8 @@ function PaymentModal({
     setPaymentDate(initialDate ? toDateInputValue(initialDate) : "");
     setSettleInvoice(lockSettleInvoice || defaultSettleInvoice);
     setCycle(null);
-    setSourceWalletId("");
-    setDestinationWalletId("");
+    setSourceWalletId(initialSourceWalletId || "");
+    setDestinationWalletId(initialDestinationWalletId || "");
     setCategoryId(initialCategoryId || "");
     if (mode === "pay") {
       getPaymentMethods()
@@ -92,16 +96,10 @@ function PaymentModal({
         .then(setCycle)
         .catch((err) => toastApiError(err, "Erro ao carregar a fatura"));
     }
-  }, [isOpen, initialPaymentMethodId, initialWalletId, mode, initialDate, invoiceExpenseId, showCategory, initialCategoryId, defaultSettleInvoice, lockSettleInvoice]);
+  }, [isOpen, initialPaymentMethodId, initialWalletId, initialSourceWalletId, initialDestinationWalletId, mode, initialDate, invoiceExpenseId, showCategory, initialCategoryId, defaultSettleInvoice, lockSettleInvoice]);
 
   const selectedMethod = methods.find((method) => method.id === paymentMethodId);
   const isInvestment = selectedMethod?.kind === "investment";
-
-  useEffect(() => {
-    if (isInvestment && selectedMethod?.walletId) {
-      setSourceWalletId(selectedMethod.walletId);
-    }
-  }, [isInvestment, selectedMethod?.walletId]);
 
   const handleConfirm = () => {
     if (mode === "receive") {
@@ -170,7 +168,7 @@ function PaymentModal({
               <option value="">Selecione um método</option>
               {methods.map((method) => (
                 <option key={method.id} value={method.id}>
-                  {method.name}{method.walletName ? ` · ${method.walletName}` : ""}
+                  {method.name}{method.kind !== "investment" && method.walletName ? ` · ${method.walletName}` : ""}
                 </option>
               ))}
             </SelectField>
@@ -185,7 +183,6 @@ function PaymentModal({
           <DateInput
             id="payment-date"
             value={paymentDate}
-            defaultToday
             onChange={setPaymentDate}
           />
         </div>
@@ -222,7 +219,7 @@ function PaymentModal({
               </SelectField>
             </div>
             <div className="form-field">
-              <label htmlFor="invest-dest" className="required">Onde entra</label>
+              <label htmlFor="invest-dest" className="required">Para onde vai</label>
               <SelectField
                 id="invest-dest"
                 value={destinationWalletId}

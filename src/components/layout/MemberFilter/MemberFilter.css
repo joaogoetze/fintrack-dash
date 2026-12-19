@@ -1,0 +1,229 @@
+.member-filter-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.member-filter-trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.member-filter-trigger:hover,
+.member-filter-trigger.is-open {
+  border-color: var(--brand-secondary);
+}
+
+.member-filter-trigger.has-selection {
+  color: var(--text-primary);
+}
+
+.member-filter-label {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 2px;
+}
+
+.member-filter-chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.member-filter-trigger.is-open .member-filter-chevron {
+  transform: rotate(180deg);
+}
+
+.member-filter-menu {
+  position: fixed;
+  z-index: 4000;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  max-height: 70vh;
+  overflow: auto;
+  padding: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.member-filter-heading {
+  padding: 4px 8px 8px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.member-stack {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.member-stack .member-face {
+  width: 26px;
+  height: 26px;
+  margin-left: -8px;
+  border: 2px solid var(--bg-primary);
+  font-size: 0.6rem;
+}
+
+.member-stack .member-face:first-child {
+  margin-left: 0;
+}
+
+.member-stack--menu .member-face {
+  width: 22px;
+  height: 22px;
+  margin-left: -7px;
+  border-color: var(--bg-card);
+  font-size: 0.52rem;
+}
+
+.member-stack-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 26px;
+  margin-left: -8px;
+  padding: 0 5px;
+  border: 2px solid var(--bg-primary);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.member-stack--menu .member-stack-more {
+  height: 22px;
+  min-width: 22px;
+  margin-left: -7px;
+  border-color: var(--bg-card);
+  font-size: 0.58rem;
+}
+
+.member-face-trigger {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--bg-primary);
+  font-size: 0.6rem;
+}
+
+.member-filter-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+}
+
+.member-filter-search input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.member-filter-option {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.member-filter-option:hover,
+.member-filter-option.is-selected {
+  background: var(--hover-fill);
+}
+
+.member-face-row {
+  width: 28px;
+  height: 28px;
+}
+
+.member-filter-option-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.member-filter-option-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.member-filter-option-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.member-filter-check {
+  flex-shrink: 0;
+  color: var(--brand-primary);
+}
+
+.member-filter-empty {
+  padding: 12px 8px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .member-filter-trigger {
+    padding: 0 8px 0 6px;
+    gap: 6px;
+  }
+
+  .member-filter-label {
+    display: none;
+  }
+}

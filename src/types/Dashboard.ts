@@ -40,6 +40,7 @@ export const dueExpenseSchema = z.object({
   paymentMethodId: z.number().nullable().optional(),
   paymentMethodName: z.string().optional().nullable(),
   paymentMethodKind: z.enum(["immediate", "invoice", "investment"]).nullable().optional(),
+  destinationWalletId: z.number().nullable().optional(),
   destinationWalletName: z.string().nullable().optional(),
   destinationWalletDeleted: z.boolean().optional(),
   memberId: z.number().nullable().optional(),

@@ -15,7 +15,7 @@
 
 .header-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   column-gap: 16px;
   row-gap: 8px;
@@ -34,8 +34,7 @@
   justify-content: flex-end;
   gap: 16px;
   margin-left: auto;
-  flex: 0 1 auto;
-  max-width: 100%;
+  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -57,7 +56,9 @@
   .header-tools {
     width: 100%;
     margin-left: 0;
+    flex-wrap: wrap;
     justify-content: space-between;
     column-gap: 8px;
+    row-gap: 8px;
   }
 }

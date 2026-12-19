@@ -12,15 +12,17 @@ import PrimaryButton from "../components/ui/PrimaryButton/PrimaryButton";
 import TotalCard from "../components/ui/TotalCard/TotalCard";
 import WalletFilter from "../components/ui/WalletFilter/WalletFilter";
 import { useAuthStore } from "../stores/authStore";
+import { useMemberFilterStore } from "../stores/memberFilterStore";
 import { useMonthStore } from "../stores/monthStore";
 import { toastApiError } from "../utils/toast";
 
 function Incomes() {
     const activeMonth = useMonthStore((state) => state.activeMonth);
     const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
+    const memberId = useMemberFilterStore((state) => state.memberId);
     const [reloadKey, setReloadKey] = useState(0);
     const [loadedKey, setLoadedKey] = useState<string | null>(null);
-    const scopeKey = `${activeWorkspaceId ?? ""}:${activeMonth}`;
+    const scopeKey = `${activeWorkspaceId ?? ""}:${activeMonth}:${memberId}`;
     const requestKey = `${scopeKey}:${reloadKey}`;
     const loading = loadedKey === null || !loadedKey.startsWith(`${scopeKey}:`);
     const [incomes, setIncomes] = useState<Income[]>([]);
@@ -33,7 +35,7 @@ function Incomes() {
 
     useEffect(() => {
         let cancelled = false;
-        Promise.allSettled([getIncomes(activeMonth), getWallets()])
+        Promise.allSettled([getIncomes(activeMonth, memberId), getWallets()])
             .then((results) => {
                 if (cancelled) return;
                 const [incomesResult, walletsResult] = results;
@@ -52,7 +54,7 @@ function Incomes() {
         return () => {
             cancelled = true;
         };
-    }, [activeMonth, requestKey]);
+    }, [activeMonth, memberId, requestKey]);
 
     const effectiveWalletId =
         selectedWalletId === "" || wallets.some((wallet) => wallet.id === selectedWalletId)

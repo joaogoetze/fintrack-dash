@@ -1,0 +1,22 @@
+.date-input {
+  width: 100%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.date-input:focus {
+  border-color: var(--brand-primary);
+}
+
+.date-input-empty {
+  text-align: left;
+  color: var(--text-secondary);
+  cursor: pointer;
+}

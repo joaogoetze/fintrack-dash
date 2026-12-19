@@ -112,6 +112,11 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
           <ArrowDownRight size={18} className="expense-icon" />
           <MemberAvatar memberId={expense.memberId} />
           <span className="item-name" title={expense.name}>{expense.name}</span>
+          {isInvoice && !nested && (
+            <span className="invoice-chip">
+              {expense.paymentMethodName ? `Fatura ${expense.paymentMethodName}` : "Fatura"}
+            </span>
+          )}
         </div>
         <div className="item-cell item-value-cell">
           <span className="item-label-mobile">Valor:</span>
@@ -124,11 +129,6 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
         <div className="item-cell item-date-cell item-due-cell">
           <span className="item-label-mobile">Vencimento:</span>
           <span className="item-date">{formatDate(expense.dueDate) || "-"}</span>
-          {isInvoice && !nested && (
-            <span className="invoice-chip">
-              {expense.paymentMethodName ? `Fatura ${expense.paymentMethodName}` : "Fatura"}
-            </span>
-          )}
         </div>
         <div className="item-cell item-wallet-cell">
           <span className="item-label-mobile">Método:</span>
@@ -195,6 +195,8 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
         onClose={() => setIsWalletModalOpen(false)}
         onConfirm={handleWalletConfirm}
         initialPaymentMethodId={expense.paymentMethodId}
+        initialSourceWalletId={expense.walletId}
+        initialDestinationWalletId={expense.destinationWalletId}
         initialDate={expense.date || expense.dueDate}
         invoiceExpenseId={isInvoice ? expense.id : undefined}
         showCategory
