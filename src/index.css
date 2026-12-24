@@ -551,6 +551,7 @@ a.dashboard-section-link {
   .page-header-actions .category-filter {
     flex: 1 1 100%;
     width: 100%;
+    max-width: none;
     min-width: 0;
   }
 
