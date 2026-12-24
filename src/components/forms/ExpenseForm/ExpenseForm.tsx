@@ -10,6 +10,7 @@ import { getWallets } from "../../../api/wallets";
 import { useMemberFilterStore } from "../../../stores/memberFilterStore";
 import { createExpenseSchema, updateExpenseSchema } from "../../../types";
 import { formatCurrency, toDateInputValue } from "../../../utils/formatters";
+import { paymentMethodLabel } from "../../../utils/paymentMethodLabel";
 import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
@@ -93,7 +94,8 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   };
 
   const selectedMethod = paymentMethods.find((method) => method.id === paymentMethodId);
-  const isInvoice = selectedMethod?.kind === "invoice" && !isEdit;
+  const isInvoiceMethod = selectedMethod?.kind === "invoice";
+  const isInvoice = isInvoiceMethod && !isEdit;
   const isInvestment = selectedMethod?.kind === "investment";
   const installmentCountValue = Number(installmentCount);
   const showInstallmentTotal = isInvoice
@@ -151,7 +153,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       name: name.trim(),
       amount,
       date: isInvoice ? null : (date ? date : null),
-      dueDate: isInvoice ? undefined : (dueDate ? dueDate : null),
+      dueDate: isInvoiceMethod ? undefined : (dueDate ? dueDate : null),
       walletId: isInvestment && sourceWalletId !== "" ? sourceWalletId : null,
       destinationWalletId: isInvestment && destinationWalletId !== "" ? destinationWalletId : null,
       paymentMethodId: paymentMethodId === "" ? null : paymentMethodId,
@@ -277,7 +279,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
           onChange={(e) => {
             const value = e.target.value === "" ? "" : Number(e.target.value);
             const next = paymentMethods.find((method) => method.id === value);
-            const nextInvoice = next?.kind === "invoice" && !isEdit;
+            const nextInvoice = next?.kind === "invoice";
             if (nextInvoice && !isInvoice) {
               const kept = date || purchasedAt;
               setPurchasedAt(kept);
@@ -294,7 +296,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
           <option value="">Selecione um método</option>
           {paymentMethods.map((method) => (
             <option key={method.id} value={method.id}>
-              {method.name}{method.kind !== "investment" && method.walletName ? ` · ${method.walletName}` : ""}
+              {paymentMethodLabel(method)}
             </option>
           ))}
         </SelectField>
@@ -418,6 +420,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         />
         {fieldErrors.date && <span className="field-error">{fieldErrors.date}</span>}
       </div>
+      {!isInvoiceMethod && (
       <DueDateField
         id="expense-due-date"
         value={dueDate}
@@ -427,6 +430,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         }}
         error={fieldErrors.dueDate}
       />
+      )}
       </>
       )}
 
@@ -486,7 +490,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       <ConfirmDialog
         isOpen={pendingSave != null}
         title="Aplicar em quais parcelas?"
-        message="Aplicar esta alteração em quais parcelas? Data de pagamento, pago e vencimento ficam só nesta."
+        message="Aplicar esta alteração em quais parcelas? Data de pagamento e pago ficam só nesta. O vencimento da fatura segue o ciclo do método."
         danger={false}
         confirmText="Só esta"
         secondaryText={canApplyLater ? "Esta e as próximas" : undefined}

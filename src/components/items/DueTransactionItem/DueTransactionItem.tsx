@@ -7,6 +7,7 @@ import { updateExpensePaid } from "../../../api/expenses";
 import { updateIncomePaid } from "../../../api/incomes";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatDate, formatCurrency } from "../../../utils/formatters";
+import { invoiceCycleLabel, paymentMethodLabel } from "../../../utils/paymentMethodLabel";
 import { toastApiError } from "../../../utils/toast";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -110,11 +111,11 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
                 <DeletedEntityLabel name={transaction.walletName} deleted={transaction.walletDeleted} empty="" />
               </span>
             )}
-            {transaction.type === "expense" && (transaction.paymentMethodName || transaction.walletName) && (
+            {transaction.type === "expense" && (transaction.paymentMethodId || transaction.walletName) && (
               <span className="due-card-context">
-                {transaction.paymentMethodName ? (
+                {transaction.paymentMethodId ? (
                   <>
-                    {transaction.paymentMethodName}
+                    {paymentMethodLabel(transaction)}
                     {transaction.destinationWalletName ? (
                       <>
                         {" → "}
@@ -145,7 +146,7 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
           <span className="due-card-due">{formatDate(transaction.dueDate) || "—"}</span>
           {isInvoice && (
             <span className="invoice-chip">
-              {transaction.paymentMethodName ? `Fatura ${transaction.paymentMethodName}` : "Fatura"}
+              {invoiceCycleLabel(transaction.paymentMethodWalletName)}
             </span>
           )}
         </div>

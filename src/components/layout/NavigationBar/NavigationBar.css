@@ -1,13 +1,29 @@
 .nav-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.nav-bar-measure {
+  position: absolute;
+  left: 0;
+  top: 0;
   display: flex;
   gap: 12px;
-  padding: 4px 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
 }
-.nav-bar::-webkit-scrollbar {
-  display: none;
+
+.nav-bar-visible {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
+
 .nav-link {
   color: var(--text-secondary);
   text-decoration: none;
@@ -21,13 +37,69 @@
   align-items: center;
   gap: 6px;
 }
-.nav-link:hover {
+
+button.nav-link {
+  appearance: none;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav-link:hover,
+.nav-more-btn.is-open {
   background: var(--hover-fill);
   color: var(--text-primary);
 }
+
 .nav-link.active {
   background: var(--brand-primary);
   color: var(--on-brand);
+}
+
+.nav-more-menu {
+  position: fixed;
+  z-index: 4000;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.nav-more-menu.is-up {
+  transform: translateY(-100%);
+}
+
+.nav-more-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-more-item:hover,
+.nav-more-item.is-current {
+  background: var(--hover-fill);
+  color: var(--text-primary);
 }
 
 @media (max-width: 768px) {
@@ -41,11 +113,15 @@
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     background: var(--bg-card);
     border-top: 1px solid var(--border-color);
+  }
+
+  .nav-bar-visible {
+    width: 100%;
     gap: 2px;
     overflow: hidden;
   }
 
-  .nav-link {
+  .nav-bar-visible .nav-link {
     flex: 1 1 0;
     flex-direction: column;
     justify-content: center;

@@ -107,17 +107,19 @@ function ShareChart({
     return [...list, { path, end: used + sweep }];
   }, []);
 
+  const hasHeader = Boolean(subtitle || (options && options.length > 0) || action);
+
   return (
-    <section className="share-chart">
+    <section className="share-chart-section">
+      {titleHref ? (
+        <Link to={titleHref} className="dashboard-section-title dashboard-section-link">{title}</Link>
+      ) : (
+        <h2 className="dashboard-section-title">{title}</h2>
+      )}
+      <div className="share-chart">
+      {hasHeader && (
       <div className="share-chart-header">
-        <div className="share-chart-heading">
-          {titleHref ? (
-            <Link to={titleHref} className="dashboard-section-title share-chart-title-link">{title}</Link>
-          ) : (
-            <h2 className="dashboard-section-title">{title}</h2>
-          )}
-          {subtitle && <p className="share-chart-subtitle">{subtitle}</p>}
-        </div>
+        {subtitle && <p className="share-chart-subtitle">{subtitle}</p>}
         {options && options.length > 0 && (
           <div className="share-chart-switch" role="radiogroup" aria-label={optionLabel ?? title}>
             {options.map((item) => (
@@ -138,6 +140,7 @@ function ShareChart({
           <Link to={action.to} className="share-chart-action">{action.label}</Link>
         )}
       </div>
+      )}
       {isEmpty ? (
         <p className="share-chart-empty">{empty}</p>
       ) : (
@@ -224,6 +227,7 @@ function ShareChart({
           </ul>
         </div>
       )}
+      </div>
     </section>
   );
 }

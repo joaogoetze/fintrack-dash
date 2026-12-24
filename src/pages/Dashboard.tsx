@@ -10,6 +10,7 @@ import InvoiceCycleItem from "../components/items/InvoiceCycleItem/InvoiceCycleI
 import BalanceHero from "../components/ui/BalanceHero/BalanceHero";
 import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
 import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
+import MonthSummary from "../components/ui/MonthSummary/MonthSummary";
 import ShareChart, { type ShareSlice } from "../components/ui/ShareChart/ShareChart";
 import { useAuthStore } from "../stores/authStore";
 import { useMemberFilterStore } from "../stores/memberFilterStore";
@@ -86,11 +87,6 @@ function Dashboard() {
     const dueRows = groupInvoiceRows(dueTransactions, () => true);
     const editableExpenseIds = new Set(expenses.map((expense) => expense.id));
 
-    const walletSlices: ShareSlice[] = wallets
-        .filter((wallet) => Number(wallet.balance) !== 0)
-        .map((wallet) => ({ label: wallet.name, value: Number(wallet.balance) }))
-        .sort((a, b) => b.value - a.value);
-
     return (
         <div className="page-container">
             <DynamicModal
@@ -123,8 +119,12 @@ function Dashboard() {
                 </div>
             )}
             {summaryState === "ready" && summary && (
-                <BalanceHero
-                    wallets={wallets}
+                <BalanceHero wallets={wallets} />
+            )}
+
+            {summaryState === "ready" && summary && (
+            <div className="dashboard-charts">
+                <MonthSummary
                     received={summary.paidIncome}
                     paid={summary.paidExpenses}
                     confirmed={summary.confirmedBalance}
@@ -132,9 +132,6 @@ function Dashboard() {
                     plannedExpenses={summary.categoryEstimates.reduce((sum, item) => sum + item.cap, 0)}
                     projected={summary.projectedBalance}
                 />
-            )}
-
-            {summaryState === "ready" && <div className="dashboard-charts">
                 <ShareChart
                     key={categoryView}
                     title="Gastos por categoria"
@@ -151,15 +148,8 @@ function Dashboard() {
                     optionLabel="Gastos por categoria"
                     onOptionChange={(value) => setCategoryView(value === "paid" ? "paid" : "planned")}
                 />
-                <ShareChart
-                    title="Saldo atual das carteiras"
-                    slices={walletSlices}
-                    empty="Nenhuma carteira com saldo"
-                    variant="pie"
-                    signed
-                    action={{ label: "Ver carteiras", to: "/wallets" }}
-                />
-            </div>}
+            </div>
+            )}
 
             {summaryState === "ready" && (dueTransactions.length > 0 || (summary && summary.categoryEstimates.length > 0)) && (
             <div className="dashboard-lists">

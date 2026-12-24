@@ -12,6 +12,7 @@ import {
   updateRecurringTransactionSchema,
 } from "../../../types";
 import { todayLocal } from "../../../utils/formatters";
+import { paymentMethodLabel } from "../../../utils/paymentMethodLabel";
 import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
@@ -352,7 +353,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
             <option value="">Nenhum</option>
             {paymentMethods.map((method) => (
               <option key={method.id} value={method.id}>
-                {method.name}{method.kind !== "investment" && method.walletName ? ` · ${method.walletName}` : ""}
+                {paymentMethodLabel(method)}
               </option>
             ))}
           </SelectField>
@@ -372,6 +373,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
       isOpen={confirmOpen}
       title="Salvar recorrente"
       message={`Deseja salvar a recorrente "${name.trim()}"? Os lançamentos já gerados permanecem. Só os meses ainda não abertos usam o template novo.`}
+      danger={false}
       confirmText="Salvar"
       onConfirm={() => {
         if (!pendingUpdate) return;

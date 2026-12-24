@@ -15,6 +15,7 @@ html[data-theme="dark"] {
   --hover-fill: rgba(228, 241, 230, 0.07);
   --divider: #2d4534;
   --error-color: #ef4444;
+  --on-danger: #ffffff;
   --warning-color: #eab308;
   --success-color: #5fba72;
   --radius-sm: 6px;
@@ -40,6 +41,7 @@ html[data-theme="light"] {
   --hover-fill: rgba(47, 74, 54, 0.06);
   --divider: #d4e5d6;
   --error-color: #dc2626;
+  --on-danger: #ffffff;
   --warning-color: #ca8a04;
   --success-color: #4e8b5a;
   --shadow-sm: 0 1px 2px rgba(47, 74, 54, 0.08);
@@ -79,12 +81,20 @@ body {
 
 .page-header.with-total {
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.page-header.with-total .total-card-detailed {
+  flex-shrink: 0;
 }
 
 .page-header-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
+  min-width: 0;
 }
 
 .empty-state {
@@ -131,7 +141,7 @@ body {
 }
 
 .dashboard-skeleton-hero {
-  height: 180px;
+  height: 96px;
 }
 
 .dashboard-skeleton-charts {
@@ -144,7 +154,7 @@ body {
   height: 220px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .dashboard-skeleton-charts {
     grid-template-columns: 1fr;
   }
@@ -163,7 +173,33 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
-  margin-top: 24px;
+  margin-top: 32px;
+  align-items: stretch;
+}
+
+.dashboard-charts .share-chart {
+  position: relative;
+}
+
+.dashboard-charts .share-chart-header {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  z-index: 1;
+}
+
+.dashboard-charts .share-chart-body {
+  flex: 1;
+  margin-top: 0;
+}
+
+.dashboard-charts .share-chart-figure {
+  width: 210px;
+  height: 210px;
+}
+
+.wallets-chart {
+  margin-bottom: 24px;
 }
 
 .dashboard-lists {
@@ -483,9 +519,22 @@ a.dashboard-section-link {
   .dashboard-lists {
     grid-template-columns: 1fr;
   }
+
+  .dashboard-charts .share-chart-header {
+    position: static;
+  }
+
+  .dashboard-charts .share-chart-body {
+    margin-top: 12px;
+  }
 }
 
 @media (max-width: 768px) {
+  .dashboard-charts .share-chart-figure {
+    width: 168px;
+    height: 168px;
+  }
+
   .page-container {
     padding-bottom: 88px;
   }
@@ -494,14 +543,8 @@ a.dashboard-section-link {
     display: none;
   }
 
-  .page-header.with-total {
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-
   .page-header-actions {
     width: 100%;
-    flex-wrap: wrap;
   }
 
   .page-header-actions .wallet-filter,

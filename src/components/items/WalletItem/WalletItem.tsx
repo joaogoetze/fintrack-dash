@@ -60,7 +60,16 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
             <WalletIcon size={20} />
           </div>
           <MemberAvatar memberId={wallet.memberId} />
-          <span className="wallet-card-name" title={wallet.name}>{wallet.name}</span>
+          <div className="wallet-card-text">
+            <span className="wallet-card-name" title={wallet.name}>{wallet.name}</span>
+            {(wallet.methods?.length ?? 0) > 0 && (
+              <span className="wallet-card-methods">
+                {(wallet.methods ?? []).map((method) => (
+                  method.kind === "invoice" ? "Fatura" : "Imediato"
+                )).join(" · ")}
+              </span>
+            )}
+          </div>
         </div>
         <div className="item-actions">
           <span className="wallet-card-value">{formatCurrency(wallet.balance)}</span>

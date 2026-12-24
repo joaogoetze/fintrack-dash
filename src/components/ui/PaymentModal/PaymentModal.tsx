@@ -8,6 +8,7 @@ import { getInvoiceCycle } from "../../../api/expenses";
 import { getPaymentMethods } from "../../../api/paymentMethods";
 import { getWallets } from "../../../api/wallets";
 import { formatCurrency, toDateInputValue } from "../../../utils/formatters";
+import { paymentMethodLabel } from "../../../utils/paymentMethodLabel";
 import { toastApiError } from "../../../utils/toast";
 import DateInput from "../DateInput/DateInput";
 import DynamicModal from "../DynamicModal/DynamicModal";
@@ -156,7 +157,7 @@ function PaymentModal({
           <label htmlFor="payment-method-select" className="required">Método de pagamento</label>
           {methods.length === 0 ? (
             <p className="field-error">
-              Nenhum método de pagamento. Cadastre em <Link to="/payment-methods" onClick={onClose}>Métodos</Link>.
+              Nenhum método de pagamento. Cadastre Imediato ou Fatura em <Link to="/wallets" onClick={onClose}>Carteiras</Link>.
             </p>
           ) : (
             <SelectField
@@ -168,7 +169,7 @@ function PaymentModal({
               <option value="">Selecione um método</option>
               {methods.map((method) => (
                 <option key={method.id} value={method.id}>
-                  {method.name}{method.kind !== "investment" && method.walletName ? ` · ${method.walletName}` : ""}
+                  {paymentMethodLabel(method)}
                 </option>
               ))}
             </SelectField>

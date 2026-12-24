@@ -2,6 +2,24 @@
   cursor: pointer;
 }
 
+.invoice-cycle-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.invoice-cycle-title .item-name,
+.invoice-cycle-title .due-card-name {
+  min-width: 0;
+}
+
+.invoice-cycle-due .invoice-cycle-title {
+  flex-shrink: 1;
+}
+
 .invoice-cycle-chevron {
   display: flex;
   align-items: center;
@@ -27,7 +45,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   gap: 2px;
+  min-width: 0;
 }
 
 .invoice-cycle-expense .item-name,
@@ -63,8 +83,7 @@
 }
 
 @media (max-width: 768px) {
-  .invoice-cycle-expense .invoice-cycle-row .item-payment-cell,
-  .invoice-cycle-expense .invoice-cycle-row .item-category-cell {
+  .invoice-cycle-expense .invoice-cycle-row .item-payment-cell {
     display: none;
   }
 

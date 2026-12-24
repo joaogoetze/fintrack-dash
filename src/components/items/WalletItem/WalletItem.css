@@ -23,6 +23,12 @@
   border-radius: 50%;
   display: flex;
 }
+.wallet-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
 .wallet-card-name {
   font-size: 16px;
   font-weight: 600;
@@ -31,6 +37,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.wallet-card-methods {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 .wallet-card-value {
   font-size: 18px;

@@ -51,7 +51,7 @@
 }
 
 .modal-close:hover {
-  color: var(--error-color);
+  color: var(--text-primary);
 }
 
 .modal-body {

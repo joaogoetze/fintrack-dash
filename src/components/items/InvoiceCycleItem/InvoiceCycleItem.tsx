@@ -6,6 +6,7 @@ import type { DueTransaction, Expense } from "../../../types";
 import { deleteExpense, restoreExpense, updateExpensePaid } from "../../../api/expenses";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatCurrency, formatDate } from "../../../utils/formatters";
+import { invoiceCycleLabel, paymentMethodLabel } from "../../../utils/paymentMethodLabel";
 import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
@@ -52,7 +53,7 @@ function InvoiceCycleItem(props: InvoiceCycleItemProps) {
   const anchor = items.find((item) => !item.paid) ?? first;
   const { total, remaining, allPaid } = cycleTotals(items);
   const status = getDueStatus({ paid: allPaid, dueDate: first.dueDate });
-  const name = first.paymentMethodName ? `Fatura ${first.paymentMethodName}` : "Fatura";
+  const name = invoiceCycleLabel(first.paymentMethodWalletName);
   const memberIds = [...new Set(items.flatMap((item) => item.memberId == null ? [] : [item.memberId]))];
 
   const payCycle = async (payload: PaymentConfirm) => {
@@ -124,24 +125,31 @@ function InvoiceCycleItem(props: InvoiceCycleItemProps) {
     </span>
   );
 
+  const title = (
+    <span className="invoice-cycle-title">
+      <span className={variant === "due" ? "due-card-name" : "item-name"} title={name}>{name}</span>
+      {chevron}
+    </span>
+  );
+
   return (
     <div className={`invoice-cycle invoice-cycle-${variant}`}>
       {variant === "expense" ? (
         <div className={`expense-item-row invoice-cycle-row ${allPaid ? "unpaid" : ""}`} onClick={toggle}>
           <div className="item-cell item-name-cell">
             {identity}
-            <span className="item-name" title={name}>{name}</span>
-            {chevron}
+            {title}
           </div>
-          <div className="item-cell item-value-cell invoice-cycle-amounts">{summary}</div>
+          <div className="item-cell item-value-cell">
+            <div className="invoice-cycle-amounts">{summary}</div>
+          </div>
           <div className="item-cell item-date-cell item-payment-cell" />
           <div className="item-cell item-date-cell item-due-cell">
             <span className="item-date">{formatDate(first.dueDate) || "—"}</span>
           </div>
           <div className="item-cell item-wallet-cell">
-            <span className="item-wallet">{first.paymentMethodName || "—"}</span>
+            <span className="item-wallet">{paymentMethodLabel(first)}</span>
           </div>
-          <div className="item-cell item-category-cell" />
           <div className="item-cell item-status-cell">{chip}</div>
           <div className="item-cell item-actions-cell" />
         </div>
@@ -150,8 +158,7 @@ function InvoiceCycleItem(props: InvoiceCycleItemProps) {
           <div className="due-card-line">
             <div className="due-card-name-wrapper">
               {identity}
-              <span className="due-card-name" title={name}>{name}</span>
-              {chevron}
+              {title}
             </div>
             {chip}
           </div>
@@ -322,7 +329,7 @@ function DueCycleChild({
           : item.paid
             ? `Deseja excluir a despesa "${item.name}"? O valor de ${formatCurrency(item.amount)} volta para a carteira.`
             : `Deseja excluir a despesa "${item.name}"?`}
-        confirmText="Excluir só esta"
+        confirmText={canDeleteLater ? "Excluir só esta" : "Excluir"}
         secondaryText={canDeleteLater ? "Excluir esta e as posteriores" : undefined}
         onConfirm={() => remove()}
         onSecondary={canDeleteLater ? () => remove("later") : undefined}

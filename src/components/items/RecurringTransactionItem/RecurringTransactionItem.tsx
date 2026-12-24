@@ -5,6 +5,7 @@ import type { RecurringTransaction } from "../../../types";
 
 import { deleteRecurringTransaction, restoreRecurringTransaction } from "../../../api/recurringTransactions";
 import { formatCurrency, formatDate, formatMonth } from "../../../utils/formatters";
+import { paymentMethodLabel } from "../../../utils/paymentMethodLabel";
 import { deleteWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
@@ -88,9 +89,9 @@ export default function RecurringTransactionItem({
                   <DeletedEntityLabel name={transaction.walletName} deleted={transaction.walletDeleted} empty="" />
                 </span>
               )}
-              {!isIncome && transaction.paymentMethodName && (
+              {!isIncome && transaction.paymentMethodId && (
                 <span className="recurring-start-date">
-                  {transaction.paymentMethodName}
+                  {paymentMethodLabel(transaction)}
                 </span>
               )}
               {transaction.startDate && (

@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 
 import Header from "./components/layout/Header/Header";
+import { useInviteEvents } from "./hooks/useInviteEvents";
+import Categories from "./pages/Categories";
 import Dashboard from "./pages/Dashboard";
 import Expenses from "./pages/Expenses";
 import Goals from "./pages/Goals";
 import Incomes from "./pages/Incomes";
-import PaymentMethods from "./pages/PaymentMethods";
-import RecurringTransactions from "./pages/RecurringTransactions";
-import Wallets from "./pages/Wallets";
-import Categories from "./pages/Categories";
 import LoginPage from "./pages/LoginPage/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import OnboardingPage from "./pages/OnboardingPage/OnboardingPage";
-import { useInviteEvents } from "./hooks/useInviteEvents";
+import RecurringTransactions from "./pages/RecurringTransactions";
+import Wallets from "./pages/Wallets";
 import { useAuthStore } from "./stores/authStore";
 
 function AuthenticatedApp({ children }: { children: ReactNode }) {
@@ -56,7 +56,7 @@ function App() {
           <Route path="/recurring" element={<RecurringTransactions />} />
           <Route path="/recurring-transactions" element={<RecurringTransactions />} />
           <Route path="/wallets" element={<Wallets />} />
-          <Route path="/payment-methods" element={<PaymentMethods />} />
+          <Route path="/payment-methods" element={<Navigate to="/wallets" replace />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/goals" element={<Goals />} />
           <Route path="*" element={<NotFoundPage />} />

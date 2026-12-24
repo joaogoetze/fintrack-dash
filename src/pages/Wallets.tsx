@@ -9,6 +9,7 @@ import WalletItem from "../components/items/WalletItem/WalletItem";
 import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
 import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
 import PrimaryButton from "../components/ui/PrimaryButton/PrimaryButton";
+import ShareChart, { type ShareSlice } from "../components/ui/ShareChart/ShareChart";
 import TotalCard from "../components/ui/TotalCard/TotalCard";
 import { useAuthStore } from "../stores/authStore";
 import { useMemberFilterStore } from "../stores/memberFilterStore";
@@ -30,6 +31,10 @@ function Wallets() {
 
 
     const [editingWallet, setEditingWallet] = useState<Wallet | undefined>(undefined);
+    const walletSlices: ShareSlice[] = wallets
+        .filter((wallet) => Number(wallet.balance) !== 0)
+        .map((wallet) => ({ label: wallet.name, value: Number(wallet.balance) }))
+        .sort((a, b) => b.value - a.value);
 
     const reload = () => setReloadKey((key) => key + 1);
 
@@ -93,17 +98,32 @@ function Wallets() {
 
             {loading ? (
                 <ListSkeleton />
-            ) : wallets.length > 0 ? (
-                wallets.map(wallet =>
-                    <WalletItem
-                        key={wallet.id}
-                        wallet={wallet}
-                        onUpdate={reload}
-                        onEdit={(w) => { setEditingWallet(w); setIsModalOpen(true); }}
-                    />
-                )
             ) : (
-                <div className="empty-state">Nenhuma carteira</div>
+                <>
+                    {wallets.length > 0 && (
+                        <div className="wallets-chart">
+                            <ShareChart
+                                title="Saldo atual"
+                                slices={walletSlices}
+                                empty="Nenhuma carteira com saldo"
+                                variant="pie"
+                                signed
+                            />
+                        </div>
+                    )}
+                    {wallets.length > 0 ? (
+                        wallets.map(wallet =>
+                            <WalletItem
+                                key={wallet.id}
+                                wallet={wallet}
+                                onUpdate={reload}
+                                onEdit={(w) => { setEditingWallet(w); setIsModalOpen(true); }}
+                            />
+                        )
+                    ) : (
+                        <div className="empty-state">Nenhuma carteira</div>
+                    )}
+                </>
             )}
         </div>
     );

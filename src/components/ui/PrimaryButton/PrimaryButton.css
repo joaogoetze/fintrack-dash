@@ -8,6 +8,8 @@
   cursor: pointer;
   transition: all 0.2s ease;
   font-size: 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .primary-button:hover {
   background: var(--brand-primary-hover);

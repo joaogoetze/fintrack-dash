@@ -12,7 +12,7 @@ import WorkspaceSelector from "../WorkspaceSelector/WorkspaceSelector";
 
 import "./Header.css";
 
-const MONTH_INACTIVE_PATHS = new Set(["/wallets", "/payment-methods", "/recurring", "/recurring-transactions"]);
+const MONTH_INACTIVE_PATHS = new Set(["/wallets", "/recurring", "/recurring-transactions"]);
 
 function Header() {
   const { pathname } = useLocation();

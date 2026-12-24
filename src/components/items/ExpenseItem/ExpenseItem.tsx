@@ -1,4 +1,4 @@
-import { ArrowDownRight, Trash2, Pencil } from "lucide-react";
+import { ArrowDownRight, Tag, Trash2, Pencil } from "lucide-react";
 import { useState } from "react";
 
 import type { Expense } from "../../../types";
@@ -6,6 +6,7 @@ import type { Expense } from "../../../types";
 import { updateExpensePaid, deleteExpense, restoreExpense } from "../../../api/expenses";
 import { getDueStatus } from "../../../utils/dueStatus";
 import { formatDate, formatCurrency } from "../../../utils/formatters";
+import { invoiceCycleLabel, paymentMethodLabel } from "../../../utils/paymentMethodLabel";
 import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import DeletedEntityLabel from "../../ui/DeletedEntityLabel/DeletedEntityLabel";
@@ -112,9 +113,15 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
           <ArrowDownRight size={18} className="expense-icon" />
           <MemberAvatar memberId={expense.memberId} />
           <span className="item-name" title={expense.name}>{expense.name}</span>
+          {expense.categoryName && (
+            <span className="category-chip" title={expense.categoryName}>
+              <Tag size={12} />
+              <DeletedEntityLabel name={expense.categoryName} deleted={expense.categoryDeleted} empty="" />
+            </span>
+          )}
           {isInvoice && !nested && (
             <span className="invoice-chip">
-              {expense.paymentMethodName ? `Fatura ${expense.paymentMethodName}` : "Fatura"}
+                {invoiceCycleLabel(expense.paymentMethodWalletName)}
             </span>
           )}
         </div>
@@ -133,9 +140,9 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
         <div className="item-cell item-wallet-cell">
           <span className="item-label-mobile">Método:</span>
           <span className="item-wallet">
-            {expense.paymentMethodName ? (
+            {expense.paymentMethodId ? (
               <>
-                {expense.paymentMethodName}
+                {paymentMethodLabel(expense)}
                 {expense.destinationWalletName ? (
                   <>
                     {" → "}
@@ -150,12 +157,6 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
             ) : (
               <DeletedEntityLabel name={expense.walletName} deleted={expense.walletDeleted} />
             )}
-          </span>
-        </div>
-        <div className="item-cell item-category-cell">
-          <span className="item-label-mobile">Categoria:</span>
-          <span className="item-category">
-            <DeletedEntityLabel name={expense.categoryName} deleted={expense.categoryDeleted} />
           </span>
         </div>
         <div className="item-cell item-status-cell">
@@ -207,7 +208,7 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
         isOpen={isDeleteModalOpen}
         title="Excluir despesa"
         message={deleteMessage}
-        confirmText="Excluir só esta"
+        confirmText={canDeleteLater ? "Excluir só esta" : "Excluir"}
         secondaryText={canDeleteLater ? "Excluir esta e as posteriores" : undefined}
         onConfirm={() => handleDelete()}
         onSecondary={canDeleteLater ? () => handleDelete("later") : undefined}

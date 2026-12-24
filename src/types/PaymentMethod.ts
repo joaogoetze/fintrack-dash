@@ -22,18 +22,20 @@ export type PaymentMethodsResponse = z.infer<typeof paymentMethodsResponseSchema
 
 export const createPaymentMethodSchema = paymentMethodSchema
   .pick({
-    name: true,
     walletId: true,
     kind: true,
     closingDay: true,
     dueDay: true,
   })
-  .partial({ walletId: true, kind: true, closingDay: true, dueDay: true })
+  .partial({ kind: true, closingDay: true, dueDay: true })
   .extend({
-    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
+    kind: z.enum(["immediate", "invoice"]).optional(),
   })
   .superRefine((value, ctx) => {
-    if (value.kind !== "investment" && value.walletId == null) {
+    if (value.kind === "invoice" && (value.closingDay == null || value.dueDay == null)) {
+      ctx.addIssue({ code: "custom", message: "Informe o dia de fechamento e o dia de vencimento", path: ["closingDay"] });
+    }
+    if (value.walletId == null) {
       ctx.addIssue({ code: "custom", message: "Selecione uma carteira", path: ["walletId"] });
     }
   });
@@ -42,15 +44,10 @@ export type CreatePaymentMethodInput = z.infer<typeof createPaymentMethodSchema>
 
 export const updatePaymentMethodSchema = paymentMethodSchema
   .pick({
-    name: true,
-    kind: true,
     closingDay: true,
     dueDay: true,
   })
-  .partial({ kind: true, closingDay: true, dueDay: true })
-  .extend({
-    name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
-  });
+  .partial({ closingDay: true, dueDay: true });
 
 export type UpdatePaymentMethodInput = z.infer<typeof updatePaymentMethodSchema>;
 

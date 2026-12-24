@@ -12,6 +12,7 @@ const expenseSchema = z.object({
   paymentMethodName: z.string().optional().nullable(),
   paymentMethodKind: z.enum(["immediate", "invoice", "investment"]).nullable().optional(),
   paymentMethodWalletId: z.number().nullable().optional(),
+  paymentMethodWalletName: z.string().nullable().optional(),
   destinationWalletId: z.number().nullable().optional(),
   destinationWalletName: z.string().nullable().optional(),
   destinationWalletDeleted: z.boolean().optional(),
@@ -30,7 +31,7 @@ const expenseSchema = z.object({
 });
 
 export const createExpenseSchema = expenseSchema
-  .omit({ id: true, deletedAt: true, walletName: true, walletDeleted: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, paymentMethodWalletId: true, destinationWalletName: true, destinationWalletDeleted: true })
+  .omit({ id: true, deletedAt: true, walletName: true, walletDeleted: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, paymentMethodKind: true, paymentMethodWalletId: true, paymentMethodWalletName: true, destinationWalletName: true, destinationWalletDeleted: true })
   .partial({
     date: true,
     walletId: true,
@@ -49,7 +50,7 @@ export const createExpenseSchema = expenseSchema
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 
 export const updateExpenseSchema = expenseSchema
-  .omit({ deletedAt: true, walletName: true, walletDeleted: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, paymentMethodWalletId: true, destinationWalletName: true, destinationWalletDeleted: true })
+  .omit({ deletedAt: true, walletName: true, walletDeleted: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, paymentMethodKind: true, paymentMethodWalletId: true, paymentMethodWalletName: true, destinationWalletName: true, destinationWalletDeleted: true })
   .partial({
     name: true,
     amount: true,

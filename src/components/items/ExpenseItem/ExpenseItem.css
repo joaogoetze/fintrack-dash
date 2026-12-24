@@ -41,10 +41,13 @@
   white-space: nowrap;
 }
 
-.invoice-chip {
+.invoice-chip,
+.category-chip {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
+  gap: 4px;
+  max-width: 140px;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-secondary);
@@ -55,6 +58,15 @@
   white-space: nowrap;
 }
 
+.category-chip {
+  min-width: 0;
+}
+
+.category-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .expense-icon {
   color: var(--error-color);
   flex-shrink: 0;
@@ -62,8 +74,7 @@
 
 .item-value-cell,
 .item-date-cell,
-.item-wallet-cell,
-.item-category-cell {
+.item-wallet-cell {
   flex: 1;
   color: var(--text-secondary);
 }
@@ -130,8 +141,7 @@
     grid-template-areas:
       "name name name status"
       "value due . actions"
-      "wallet wallet wallet wallet"
-      "category category category category";
+      "wallet wallet wallet wallet";
     align-items: center;
     gap: 4px 8px;
     padding: 10px 12px;
@@ -183,23 +193,14 @@
     justify-content: flex-end;
   }
 
-  .item-wallet-cell,
-  .item-category-cell {
+  .item-wallet-cell {
     display: flex;
     max-width: none;
     font-size: 12px;
-  }
-
-  .item-wallet-cell {
     grid-area: wallet;
   }
 
-  .item-category-cell {
-    grid-area: category;
-  }
-
-  .item-wallet,
-  .item-category {
+  .item-wallet {
     overflow: visible;
     text-overflow: unset;
     white-space: normal;

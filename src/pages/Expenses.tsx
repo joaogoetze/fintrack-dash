@@ -161,7 +161,6 @@ function Expenses() {
             <div className="header-cell">Pagamento</div>
             <div className="header-cell">Vencimento</div>
             <div className="header-cell">Forma de Pagamento</div>
-            <div className="header-cell">Categoria</div>
             <div className="header-cell header-status-cell">Status</div>
             <div className="header-cell header-actions-cell">Ações</div>
           </div>

@@ -1,3 +1,9 @@
+.share-chart-section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .share-chart {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -7,24 +13,14 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  flex: 1;
 }
 
 .share-chart-header {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
-}
-
-.share-chart-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.share-chart .dashboard-section-title {
-  margin-bottom: 0;
 }
 
 .share-chart-subtitle {
@@ -76,12 +72,6 @@
   border-radius: var(--radius-md);
   padding: 6px 10px;
   background: var(--hover-fill);
-}
-
-.share-chart-title-link {
-  display: inline-block;
-  text-decoration: none;
-  cursor: pointer;
 }
 
 .share-chart-svg .is-link,

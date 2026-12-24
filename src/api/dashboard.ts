@@ -39,6 +39,7 @@ function mapDue(item: z.infer<typeof dueTransactionsResponseSchema>[number]): Du
     paymentMethodId: item.paymentMethodId ?? null,
     paymentMethodName: item.paymentMethodName ?? undefined,
     paymentMethodKind: item.paymentMethodKind ?? null,
+    paymentMethodWalletName: item.paymentMethodWalletName ?? null,
     destinationWalletId: item.destinationWalletId ?? null,
     destinationWalletName: item.destinationWalletName ?? null,
     destinationWalletDeleted: item.destinationWalletDeleted,

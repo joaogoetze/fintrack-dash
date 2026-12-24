@@ -13,6 +13,8 @@ const recurringTransactionSchema = z.object({
   categoryDeleted: z.boolean().optional(),
   paymentMethodId: z.number().nullable().optional(),
   paymentMethodName: z.string().nullable().optional(),
+  paymentMethodKind: z.enum(["immediate", "invoice", "investment"]).nullable().optional(),
+  paymentMethodWalletName: z.string().nullable().optional(),
   walletId: z.number().nullable().optional(),
   walletName: z.string().nullable().optional(),
   walletDeleted: z.boolean().optional(),
@@ -21,7 +23,7 @@ const recurringTransactionSchema = z.object({
 });
 
 export const createRecurringTransactionSchema = recurringTransactionSchema
-  .omit({ id: true, deletedAt: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, walletName: true, walletDeleted: true, workspaceId: true })
+  .omit({ id: true, deletedAt: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, paymentMethodKind: true, paymentMethodWalletName: true, walletName: true, walletDeleted: true, workspaceId: true })
   .extend({
     startDate: z.string().date("Data de início inválida"),
     dueDate: z.string().date("Data de vencimento inválida").nullable().optional(),
@@ -32,7 +34,7 @@ export const createRecurringTransactionSchema = recurringTransactionSchema
 export type CreateRecurringTransactionInput = z.infer<typeof createRecurringTransactionSchema>;
 
 export const updateRecurringTransactionSchema = recurringTransactionSchema
-  .omit({ id: true, type: true, deletedAt: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, walletName: true, walletDeleted: true, workspaceId: true })
+  .omit({ id: true, type: true, deletedAt: true, categoryName: true, categoryDeleted: true, paymentMethodName: true, paymentMethodKind: true, paymentMethodWalletName: true, walletName: true, walletDeleted: true, workspaceId: true })
   .extend({
     startDate: z.string().date("Data de início inválida").optional(),
     dueDate: z.string().date("Data de vencimento inválida").nullable().optional(),

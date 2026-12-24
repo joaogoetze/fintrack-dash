@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Moon, Settings, Sun, WalletCards } from "lucide-react";
+import { Check, ChevronDown, LogOut, Moon, Settings, Sun, WalletCards } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -15,12 +15,16 @@ export const WorkspaceSelector: React.FC = () => {
   const setTheme = useThemeStore((state) => state.setTheme);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSpacesOpen, setIsSpacesOpen] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
   const widgetRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
-  const closeMenu = () => setIsMenuOpen(false);
+  const closeMenu = () => {
+    setIsSpacesOpen(false);
+    setIsMenuOpen(false);
+  };
 
   const openMenu = () => {
     const rect = buttonRef.current?.getBoundingClientRect();
@@ -40,7 +44,12 @@ export const WorkspaceSelector: React.FC = () => {
       closeMenu();
     };
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMenu();
+      if (e.key !== "Escape") return;
+      if (isSpacesOpen) {
+        setIsSpacesOpen(false);
+        return;
+      }
+      closeMenu();
     };
     if (isMenuOpen) {
       document.addEventListener("mousedown", handleClickOutside);
@@ -50,30 +59,14 @@ export const WorkspaceSelector: React.FC = () => {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isSpacesOpen]);
 
   if (!user) return null;
 
+  const activeWorkspace = workspaces.find((ws) => ws.id === activeWorkspaceId);
+
   return (
     <div className="user-workspace-controls">
-      <div className="workspace-dropdown-wrapper">
-        <div className="workspace-badge">
-          <WalletCards size={15} className="ws-icon" />
-          <select
-            className="workspace-select"
-            value={activeWorkspaceId || ""}
-            onChange={(e) => setActiveWorkspaceId(Number(e.target.value))}
-          >
-            {workspaces.map((ws) => (
-              <option key={ws.id} value={ws.id}>
-                {ws.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={14} className="select-arrow" />
-        </div>
-      </div>
-
       <NotificationsPopover />
 
       <div className="user-profile-widget" ref={widgetRef}>
@@ -106,6 +99,49 @@ export const WorkspaceSelector: React.FC = () => {
             <div className="user-menu-header">
               <span className="user-menu-name">{user.name}</span>
               <span className="user-menu-email">{user.email}</span>
+            </div>
+            <div className="user-menu-spaces">
+              <span className="user-menu-spaces-label">Espaço</span>
+              <button
+                type="button"
+                className={`user-menu-space is-current${isSpacesOpen ? " is-open" : ""}`}
+                aria-expanded={workspaces.length > 1 ? isSpacesOpen : undefined}
+                aria-haspopup={workspaces.length > 1 ? "listbox" : undefined}
+                disabled={workspaces.length <= 1}
+                onClick={() => {
+                  if (workspaces.length > 1) setIsSpacesOpen((open) => !open);
+                }}
+              >
+                <WalletCards size={16} />
+                <span className="user-menu-space-name">{activeWorkspace?.name ?? "Espaço"}</span>
+                {workspaces.length > 1 && (
+                  <ChevronDown size={16} className="user-menu-space-chevron" />
+                )}
+              </button>
+              {isSpacesOpen && workspaces.length > 1 && (
+                <div className="user-menu-spaces-picker" role="listbox" aria-label="Espaços">
+                  {workspaces.map((ws) => {
+                    const selected = ws.id === activeWorkspaceId;
+                    return (
+                      <button
+                        key={ws.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`user-menu-space${selected ? " is-selected" : ""}`}
+                        onClick={() => {
+                          if (!selected) setActiveWorkspaceId(ws.id);
+                          closeMenu();
+                        }}
+                      >
+                        <WalletCards size={16} />
+                        <span className="user-menu-space-name">{ws.name}</span>
+                        {selected && <Check size={16} className="user-menu-space-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <button
               type="button"
