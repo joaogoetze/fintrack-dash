@@ -145,7 +145,7 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
           <span className="due-card-value">{formatCurrency(transaction.amount)}</span>
           <span className="due-card-due">{formatDate(transaction.dueDate) || "—"}</span>
           {isInvoice && (
-            <span className="invoice-chip">
+            <span className="invoice-chip" title={invoiceCycleLabel(transaction.paymentMethodWalletName)}>
               {invoiceCycleLabel(transaction.paymentMethodWalletName)}
             </span>
           )}

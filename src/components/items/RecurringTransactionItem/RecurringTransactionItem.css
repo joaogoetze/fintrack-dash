@@ -89,7 +89,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .recurring-item-name {
@@ -125,12 +126,28 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+  max-width: 140px;
+  flex: 0 1 auto;
+  overflow: hidden;
   font-size: 0.75rem;
   color: var(--text-secondary);
   background: var(--hover-fill);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--divider);
+  white-space: nowrap;
+}
+
+.recurring-category-badge svg {
+  flex-shrink: 0;
+}
+
+.recurring-category-badge span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .recurring-meta-row {

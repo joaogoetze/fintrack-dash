@@ -31,7 +31,7 @@
   font-weight: 500;
   min-width: 0;
   overflow: hidden;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .item-name {
@@ -43,11 +43,10 @@
 
 .invoice-chip,
 .category-chip {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 4px;
+  min-width: 0;
   max-width: 140px;
+  flex: 0 1 auto;
+  overflow: hidden;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-secondary);
@@ -56,15 +55,28 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--divider);
   white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.invoice-chip {
+  display: inline-block;
 }
 
 .category-chip {
-  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.category-chip svg {
+  flex-shrink: 0;
 }
 
 .category-chip span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .expense-icon {
@@ -158,15 +170,15 @@
 
   .item-name-cell {
     grid-area: name;
-    flex-wrap: wrap;
-    overflow: visible;
-    align-items: flex-start;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    align-items: center;
   }
 
   .item-name {
-    overflow: visible;
-    text-overflow: unset;
-    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-weight: 700;
   }
 

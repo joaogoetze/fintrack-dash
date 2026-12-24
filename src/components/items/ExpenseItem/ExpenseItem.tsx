@@ -120,7 +120,7 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
             </span>
           )}
           {isInvoice && !nested && (
-            <span className="invoice-chip">
+            <span className="invoice-chip" title={invoiceCycleLabel(expense.paymentMethodWalletName)}>
                 {invoiceCycleLabel(expense.paymentMethodWalletName)}
             </span>
           )}
