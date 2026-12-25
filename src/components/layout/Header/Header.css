@@ -56,9 +56,17 @@
   .header-tools {
     width: 100%;
     margin-left: 0;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: space-between;
     column-gap: 8px;
-    row-gap: 8px;
+    row-gap: 0;
+  }
+
+  .header-tools .month-stepper {
+    flex-shrink: 0;
+  }
+
+  .header-tools .user-workspace-controls {
+    flex-shrink: 0;
   }
 }

@@ -174,23 +174,7 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 16px;
   margin-top: 32px;
-  align-items: stretch;
-}
-
-.dashboard-charts .share-chart {
-  position: relative;
-}
-
-.dashboard-charts .share-chart-header {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  z-index: 1;
-}
-
-.dashboard-charts .share-chart-body {
-  flex: 1;
-  margin-top: 0;
+  align-items: start;
 }
 
 .dashboard-charts .share-chart-figure {
@@ -520,13 +504,6 @@ a.dashboard-section-link {
     grid-template-columns: 1fr;
   }
 
-  .dashboard-charts .share-chart-header {
-    position: static;
-  }
-
-  .dashboard-charts .share-chart-body {
-    margin-top: 12px;
-  }
 }
 
 @media (max-width: 768px) {

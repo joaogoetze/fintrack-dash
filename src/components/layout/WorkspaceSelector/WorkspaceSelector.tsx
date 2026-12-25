@@ -5,11 +5,14 @@ import { createPortal } from "react-dom";
 import { useAuthStore } from "../../../stores/authStore";
 import { useThemeStore } from "../../../stores/themeStore";
 import InviteModal from "../InviteModal/InviteModal";
+import MemberFilter from "../MemberFilter/MemberFilter";
 import NotificationsPopover from "../NotificationsPopover/NotificationsPopover";
 
 import "./WorkspaceSelector.css";
 
-export const WorkspaceSelector: React.FC = () => {
+export const WorkspaceSelector: React.FC<{ memberFilterInMenu?: boolean }> = ({
+  memberFilterInMenu = false,
+}) => {
   const { user, workspaces, activeWorkspaceId, setActiveWorkspaceId, logout } = useAuthStore();
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
@@ -67,6 +70,7 @@ export const WorkspaceSelector: React.FC = () => {
 
   return (
     <div className="user-workspace-controls">
+      {!memberFilterInMenu && <MemberFilter />}
       <NotificationsPopover />
 
       <div className="user-profile-widget" ref={widgetRef}>
@@ -100,6 +104,11 @@ export const WorkspaceSelector: React.FC = () => {
               <span className="user-menu-name">{user.name}</span>
               <span className="user-menu-email">{user.email}</span>
             </div>
+            {memberFilterInMenu && (
+              <div className="user-menu-member">
+                <MemberFilter embedded onChosen={closeMenu} />
+              </div>
+            )}
             <div className="user-menu-spaces">
               <span className="user-menu-spaces-label">Espaço</span>
               <button

@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 12px;
+  gap: 8px;
 }
 
 .user-profile-widget {
@@ -230,6 +230,11 @@
 .user-menu-item-danger {
   color: var(--error-color);
   border-top: 1px solid var(--divider);
+}
+
+.user-menu-member {
+  padding: 8px;
+  border-bottom: 1px solid var(--divider);
 }
 
 

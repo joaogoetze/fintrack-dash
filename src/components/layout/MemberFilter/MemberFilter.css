@@ -217,6 +217,15 @@
   text-align: center;
 }
 
+.member-filter-embedded {
+  display: flex;
+  flex-direction: column;
+}
+
+.member-filter-embedded .member-filter-heading {
+  padding: 4px 8px 8px;
+}
+
 @media (max-width: 768px) {
   .member-filter-trigger {
     padding: 0 8px 0 6px;

@@ -94,7 +94,7 @@
 
 .share-chart-body {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 20px;
   margin-top: 12px;
 }
@@ -225,6 +225,7 @@
 
 .share-chart-value {
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 @media (max-width: 768px) {

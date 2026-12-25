@@ -8,6 +8,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 .wallet-card-name-wrapper {
   display: flex;
@@ -47,6 +48,8 @@
   font-size: 18px;
   color: var(--text-primary);
   font-weight: 700;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .item-actions {
   display: flex;
@@ -79,4 +82,44 @@
 }
 .item-edit-btn:hover {
   color: var(--brand-primary);
+}
+
+@media (max-width: 768px) {
+  .wallet-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name"
+      "value actions";
+    align-items: center;
+    gap: 6px 8px;
+    padding: 12px;
+  }
+
+  .wallet-icon {
+    display: none;
+  }
+
+  .wallet-card-name-wrapper {
+    grid-area: name;
+    min-width: 0;
+  }
+
+  .wallet-card-name {
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+
+  .wallet-card-value {
+    grid-area: value;
+    justify-self: start;
+    font-size: 16px;
+  }
+
+  .item-actions {
+    grid-area: actions;
+  }
 }

@@ -71,8 +71,8 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
             )}
           </div>
         </div>
+        <span className="wallet-card-value">{formatCurrency(wallet.balance)}</span>
         <div className="item-actions">
-          <span className="wallet-card-value">{formatCurrency(wallet.balance)}</span>
           <button
             type="button"
             className="item-edit-btn"
