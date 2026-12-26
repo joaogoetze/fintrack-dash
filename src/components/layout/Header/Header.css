@@ -57,7 +57,7 @@
     width: 100%;
     margin-left: 0;
     flex-wrap: nowrap;
-    justify-content: space-between;
+    justify-content: flex-end;
     column-gap: 8px;
     row-gap: 0;
   }

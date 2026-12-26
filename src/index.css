@@ -17,6 +17,7 @@ html[data-theme="dark"] {
   --error-color: #ef4444;
   --on-danger: #ffffff;
   --warning-color: #eab308;
+  --caution-color: #f97316;
   --success-color: #5fba72;
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -43,6 +44,7 @@ html[data-theme="light"] {
   --error-color: #dc2626;
   --on-danger: #ffffff;
   --warning-color: #ca8a04;
+  --caution-color: #ea580c;
   --success-color: #4e8b5a;
   --shadow-sm: 0 1px 2px rgba(47, 74, 54, 0.08);
   --shadow-md: 0 4px 12px -2px rgba(47, 74, 54, 0.12);
@@ -214,7 +216,7 @@ body {
 }
 
 .estimate-gauge {
-  width: 260px;
+  width: min(100%, 280px);
   margin: 0 auto 8px;
 }
 
@@ -239,23 +241,34 @@ body {
   stroke: color-mix(in srgb, var(--brand-primary) 22%, transparent);
 }
 
-.estimate-gauge-fill {
+.estimate-gauge-fill,
+.estimate-gauge-fill.is-ok {
   stroke: var(--brand-primary);
 }
 
-.estimate-gauge-fill.over {
+.estimate-gauge-fill.is-warn {
+  stroke: var(--warning-color);
+}
+
+.estimate-gauge-fill.is-hot {
+  stroke: var(--caution-color);
+}
+
+.estimate-gauge-fill.is-danger,
+.estimate-gauge-fill.is-over {
   stroke: var(--error-color);
 }
 
 .estimate-gauge-center {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 10px;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  gap: 2px;
 }
 
 .estimate-gauge-alert,
@@ -265,24 +278,54 @@ body {
 }
 
 .estimate-gauge-alert {
-  margin: 4px 0 8px;
-  font-size: 12px;
+  margin: 8px 0 10px;
+  font-size: 13px;
   text-align: center;
 }
 
-.estimate-overflow {
-  margin: -2px 0 8px;
+.estimate-gauge-note,
+.estimate-none-copy {
+  margin: 6px 0 8px;
   font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.estimate-none-copy {
+  margin: 0 0 8px;
+  text-align: left;
+}
+
+.estimate-overflow {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .estimate-gauge-percent {
   font-size: 13px;
+  font-weight: 600;
   color: var(--text-secondary);
+  line-height: 1.25;
+  max-width: 100%;
 }
 
-.estimate-gauge-percent.over {
+.estimate-gauge-percent.is-ok {
+  color: var(--brand-primary);
+}
+
+.estimate-gauge-percent.is-warn {
+  color: var(--warning-color);
+}
+
+.estimate-gauge-percent.is-hot {
+  color: var(--caution-color);
+}
+
+.estimate-gauge-percent.is-danger,
+.estimate-gauge-percent.is-over {
   color: var(--error-color);
-  font-weight: 600;
 }
 
 .estimate-gauge-spent {
@@ -328,18 +371,60 @@ a.estimate-row {
 .estimate-name {
   font-weight: 600;
   color: var(--text-primary);
+  min-width: 0;
 }
 
 .estimate-meta {
   color: var(--text-secondary);
   text-align: right;
   overflow-wrap: anywhere;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-.estimate-meta.over,
-.estimate-percent.over {
+.estimate-meta.is-over,
+.estimate-percent.is-danger,
+.estimate-percent.is-over {
   color: var(--error-color);
   font-weight: 600;
+}
+
+.estimate-percent.is-warn {
+  color: var(--warning-color);
+  font-weight: 600;
+}
+
+.estimate-percent.is-hot {
+  color: var(--caution-color);
+  font-weight: 600;
+}
+
+.estimate-over-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: -2px 0 8px;
+}
+
+.estimate-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--error-color) 18%, transparent);
+  color: var(--error-color);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.estimate-badge.is-limit {
+  margin: -2px 0 8px;
+  background: color-mix(in srgb, var(--warning-color) 18%, transparent);
+  color: var(--warning-color);
 }
 
 .estimate-bar-line {
@@ -351,22 +436,30 @@ a.estimate-row {
 .category-estimate-bar {
   height: 6px;
   flex: 1;
+  min-width: 0;
   background: var(--hover-fill);
   border-radius: 999px;
   overflow: hidden;
 }
 
-.category-estimate-fill {
+.category-estimate-fill,
+.category-estimate-fill.is-ok {
   height: 100%;
+  max-width: 100%;
   border-radius: 999px;
   background: var(--brand-primary);
 }
 
-.category-estimate-fill.warn {
+.category-estimate-fill.is-warn {
   background: var(--warning-color);
 }
 
-.category-estimate-fill.over {
+.category-estimate-fill.is-hot {
+  background: var(--caution-color);
+}
+
+.category-estimate-fill.is-danger,
+.category-estimate-fill.is-over {
   background: var(--error-color);
 }
 
@@ -374,7 +467,13 @@ a.estimate-row {
   font-size: 12px;
   color: var(--text-secondary);
   min-width: 2.5rem;
+  flex-shrink: 0;
   text-align: right;
+}
+
+.estimate-percent.is-ok {
+  color: var(--brand-primary);
+  font-weight: 600;
 }
 
 .dashboard-section-title {
@@ -507,6 +606,21 @@ a.dashboard-section-link {
 }
 
 @media (max-width: 768px) {
+  .estimate-row-top {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px 12px;
+  }
+
+  .estimate-meta {
+    flex: 1 1 100%;
+    text-align: left;
+  }
+
+  .estimate-gauge-percent {
+    font-size: 12px;
+  }
+
   .dashboard-charts .share-chart-figure {
     width: 168px;
     height: 168px;

@@ -16,6 +16,7 @@ import { useAuthStore } from "../stores/authStore";
 import { useMemberFilterStore } from "../stores/memberFilterStore";
 import { useMonthStore } from "../stores/monthStore";
 import { deletedEntityLabel } from "../utils/deletedEntityLabel";
+import { estimateView } from "../utils/estimateView";
 import { formatCurrency } from "../utils/formatters";
 import { groupInvoiceRows } from "../utils/invoiceCycle";
 import { toastApiError } from "../utils/toast";
@@ -188,36 +189,50 @@ function Dashboard() {
                         {(() => {
                             const capTotal = summary.categoryEstimates.reduce((sum, item) => sum + item.cap, 0);
                             const spentTotal = summary.categoryEstimates.reduce((sum, item) => sum + item.spent, 0);
-                            const totalPercent = capTotal > 0 ? Math.round((spentTotal / capTotal) * 100) : 0;
-                            const overTotal = totalPercent > 100;
-                            const arcRatio = Math.min(1, capTotal > 0 ? spentTotal / capTotal : 0);
-                            const arcLength = Math.PI * Math.sqrt((92 ** 2 + 78 ** 2) / 2);
+                            const total = estimateView(spentTotal, capTotal);
+                            const arcRatio = total.barWidth / 100;
+                            const statusLabel = total.tone === "over"
+                                ? (total.overPercent ? `${total.overPercent}% acima do previsto` : "Acima do previsto")
+                                : total.tone === "limit"
+                                    ? "No limite"
+                                    : total.tone === "none"
+                                        ? "Sem previsão"
+                                        : `${total.usedPercent ?? 0}%`;
                             return (
-                                <div className="estimate-gauge">
+                                <div className={`estimate-gauge is-${total.heat}`}>
                                     <div className="estimate-gauge-arc">
                                     <svg viewBox="0 0 240 118" className="estimate-gauge-svg" aria-hidden="true">
                                         <path
                                             className="estimate-gauge-track"
                                             d="M 24 100 A 92 78 0 0 1 216 100"
+                                            pathLength={1}
                                         />
                                         {arcRatio > 0 && (
                                         <path
-                                            className={`estimate-gauge-fill ${totalPercent > 100 ? "over" : ""}`}
+                                            className={`estimate-gauge-fill is-${total.heat}`}
                                             d="M 24 100 A 92 78 0 0 1 216 100"
-                                            strokeDasharray={`${arcLength * arcRatio} ${arcLength}`}
+                                            pathLength={1}
+                                            strokeDasharray={arcRatio >= 1 ? undefined : `${arcRatio} 1`}
                                         />
                                         )}
                                     </svg>
                                     <div className="estimate-gauge-center">
-                                        <span className={`estimate-gauge-percent ${overTotal ? "over" : ""}`}>{totalPercent}%</span>
+                                        <span className={`estimate-gauge-percent is-${total.heat}`}>{statusLabel}</span>
                                         <span className="estimate-gauge-spent">{formatCurrency(spentTotal)}</span>
-                                        <span className="estimate-gauge-cap">{formatCurrency(capTotal)} em estimativas</span>
+                                        <span className="estimate-gauge-cap">
+                                            {total.tone === "none"
+                                                ? "Sem estimativa neste mês"
+                                                : `${formatCurrency(capTotal)} em estimativas`}
+                                        </span>
                                     </div>
                                     </div>
-                                    {overTotal && (
+                                    {total.tone === "over" && (
                                         <p className="estimate-gauge-alert">
-                                            Estourou o teto · {formatCurrency(spentTotal - capTotal)} acima do teto
+                                            Excedente de {formatCurrency(total.surplus)}
                                         </p>
+                                    )}
+                                    {total.tone === "none" && spentTotal > 0 && (
+                                        <p className="estimate-gauge-note">Gasto sem estimativa neste mês</p>
                                     )}
                                 </div>
                             );
@@ -225,37 +240,49 @@ function Dashboard() {
                         <div className="estimate-list">
                             {[...summary.categoryEstimates]
                                 .sort((a, b) => {
-                                    const ratioA = a.cap > 0 ? a.spent / a.cap : 0;
-                                    const ratioB = b.cap > 0 ? b.spent / b.cap : 0;
-                                    return ratioB - ratioA;
+                                    const rank = (item: typeof a) => (
+                                        item.cap > 0 ? item.spent / item.cap : item.spent > 0 ? Number.POSITIVE_INFINITY : 0
+                                    );
+                                    return rank(b) - rank(a);
                                 })
                                 .map((item) => {
-                                    const ratio = item.cap > 0 ? item.spent / item.cap : 0;
-                                    const percent = Math.round(ratio * 100);
-                                    const barWidth = Math.min(100, percent);
-                                    const tone = percent > 100 ? "over" : percent >= 80 ? "warn" : "";
-                                    const over = percent > 100;
+                                    const view = estimateView(item.spent, item.cap);
                                     return (
-                                        <Link key={item.categoryId} to={`/expenses?categoria=${item.categoryId}`} className="estimate-row">
+                                        <Link key={item.categoryId} to={`/expenses?categoria=${item.categoryId}`} className={`estimate-row is-${view.tone}`}>
                                             <div className="estimate-row-top">
                                                 <span className="estimate-name">{item.name}</span>
-                                                <span className={`estimate-meta ${tone}`}>
-                                                    {formatCurrency(item.spent)} de {formatCurrency(item.cap)}
+                                                <span className={`estimate-meta is-${view.tone}`}>
+                                                    {view.tone === "none"
+                                                        ? formatCurrency(item.spent)
+                                                        : `${formatCurrency(item.spent)} de ${formatCurrency(item.cap)}`}
                                                 </span>
                                             </div>
-                                            {over && (
-                                                <p className="estimate-overflow">
-                                                    Estourou o teto · {formatCurrency(item.spent - item.cap)} acima do teto
-                                                </p>
+                                            {view.tone === "over" && (
+                                                <div className="estimate-over-copy">
+                                                    <span className="estimate-badge">
+                                                        {view.overPercent ? `+${view.overPercent}% acima` : "Acima do previsto"}
+                                                    </span>
+                                                    <p className="estimate-overflow">
+                                                        {formatCurrency(view.surplus)} além do previsto
+                                                    </p>
+                                                </div>
+                                            )}
+                                            {view.tone === "limit" && (
+                                                <span className="estimate-badge is-limit">No limite</span>
+                                            )}
+                                            {view.tone === "none" && (
+                                                <p className="estimate-none-copy">Sem previsão</p>
                                             )}
                                             <div className="estimate-bar-line">
                                                 <div className="category-estimate-bar">
                                                     <div
-                                                        className={`category-estimate-fill ${tone}`}
-                                                        style={{ width: `${barWidth}%` }}
+                                                        className={`category-estimate-fill is-${view.heat}`}
+                                                        style={{ width: `${view.barWidth}%` }}
                                                     />
                                                 </div>
-                                                <span className={`estimate-percent ${tone}`}>{percent}%</span>
+                                                {(view.tone === "ok" || view.tone === "limit") && (
+                                                    <span className={`estimate-percent is-${view.heat}`}>{view.usedPercent}%</span>
+                                                )}
                                             </div>
                                         </Link>
                                     );
