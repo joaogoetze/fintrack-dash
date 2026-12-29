@@ -24,5 +24,5 @@ export function paymentMethodLabel(source: PaymentMethodLabelSource): string {
 
 export function invoiceCycleLabel(walletName?: string | null): string {
   const name = walletName?.trim();
-  return name ? `Fatura ${name}` : "Fatura";
+  return name ? `Fatura - ${name}` : "Fatura";
 }
