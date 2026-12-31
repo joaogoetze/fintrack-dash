@@ -100,6 +100,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const wasInvoice = initial?.paymentMethodKind === "invoice";
   const showPurchaseDate = isInvoiceMethod && !isRecurringInstance;
   const isInvestment = selectedMethod?.kind === "investment";
+  const investmentWalletsRequired = isInvestment && Boolean(date || paid);
   const installmentCountValue = Number(installmentCount);
   const optionsReady = membersReady && methodsReady && categoriesReady && walletsReady;
   const canApplyInstallments = Boolean(isEdit && initial?.installmentGroupId);
@@ -135,14 +136,16 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       setFieldErrors({ installmentCount: "Informe um número de parcelas entre 1 e 48" });
       return;
     }
-    if (isInvestment && (sourceWalletId === "" || destinationWalletId === "")) {
+    const missingInvestmentWallet = sourceWalletId === "" || destinationWalletId === "";
+    const investmentPartial = isInvestment && (sourceWalletId === "") !== (destinationWalletId === "");
+    if ((investmentWalletsRequired && missingInvestmentWallet) || investmentPartial) {
       setFieldErrors({
         ...(sourceWalletId === "" ? { walletId: "Selecione a origem" } : {}),
         ...(destinationWalletId === "" ? { destinationWalletId: "Selecione o destino" } : {}),
       });
       return;
     }
-    if (isInvestment && sourceWalletId === destinationWalletId) {
+    if (isInvestment && sourceWalletId !== "" && sourceWalletId === destinationWalletId) {
       setFieldErrors({ destinationWalletId: "A carteira de destino deve ser diferente da origem" });
       return;
     }
@@ -313,7 +316,9 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       {isInvestment && (
         <>
           <div className="form-field">
-            <label htmlFor="expense-source" className="required">De (Origem)</label>
+            <label htmlFor="expense-source" className={investmentWalletsRequired ? "required" : undefined}>
+              {investmentWalletsRequired ? "De (Origem)" : "De (Origem) (opcional)"}
+            </label>
             <SelectField
               id="expense-source"
               value={sourceWalletId}
@@ -323,7 +328,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
                 clearFieldError("walletId");
                 clearFieldError("destinationWalletId");
               }}
-              aria-required
+              aria-required={investmentWalletsRequired}
               aria-invalid={!!fieldErrors.walletId}
             >
               <option value="">Selecione...</option>
@@ -334,7 +339,9 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
             {fieldErrors.walletId && <span className="field-error">{fieldErrors.walletId}</span>}
           </div>
           <div className="form-field">
-            <label htmlFor="expense-dest" className="required">Para (Destino)</label>
+            <label htmlFor="expense-dest" className={investmentWalletsRequired ? "required" : undefined}>
+              {investmentWalletsRequired ? "Para (Destino)" : "Para (Destino) (opcional)"}
+            </label>
             <SelectField
               id="expense-dest"
               value={destinationWalletId}
@@ -343,7 +350,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
                 setDestinationWalletId(e.target.value === "" ? "" : Number(e.target.value));
                 clearFieldError("destinationWalletId");
               }}
-              aria-required
+              aria-required={investmentWalletsRequired}
               aria-invalid={!!fieldErrors.destinationWalletId}
             >
               <option value="">Selecione...</option>
