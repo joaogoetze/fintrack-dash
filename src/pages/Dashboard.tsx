@@ -74,26 +74,32 @@ function Dashboard() {
         };
     }, [activeMonth, activeWorkspaceId, memberId, reloadKey, requestKey]);
 
-    const categoryTotals = new Map<string, { label: string; paid: number; unpaid: number }>();
+    const paidByCategory = new Map<string, { label: string; paid: number }>();
     for (const expense of expenses) {
+        if (!expense.paid) continue;
         const label = deletedEntityLabel(expense.categoryName, expense.categoryDeleted) || "Sem categoria";
         const key = expense.categoryId == null ? "nenhuma" : String(expense.categoryId);
-        const current = categoryTotals.get(key) ?? { label, paid: 0, unpaid: 0 };
-        const amount = Number(expense.amount);
-        if (expense.paid) current.paid += amount;
-        else current.unpaid += amount;
-        categoryTotals.set(key, current);
+        const current = paidByCategory.get(key) ?? { label, paid: 0 };
+        current.paid += Number(expense.amount);
+        paidByCategory.set(key, current);
     }
-    const categorySlices: ShareSlice[] = [...categoryTotals.entries()]
+    const paidSlices: ShareSlice[] = [...paidByCategory.entries()]
         .map(([key, item]) => ({
             label: item.label,
-            value: categoryView === "paid" ? item.paid : item.paid + item.unpaid,
-            href: categoryView === "paid"
-                ? `/expenses?categoria=${key}&pagas=1`
-                : `/expenses?categoria=${key}`,
+            value: item.paid,
+            href: `/expenses?categoria=${key}&pagas=1`,
         }))
         .filter((slice) => slice.value > 0)
         .sort((a, b) => b.value - a.value);
+    const plannedSlices: ShareSlice[] = (summary?.categoryEstimates ?? [])
+        .filter((item) => item.cap > 0)
+        .map((item) => ({
+            label: item.name,
+            value: item.cap,
+            href: `/expenses?categoria=${item.categoryId}`,
+        }))
+        .sort((a, b) => b.value - a.value);
+    const categorySlices = categoryView === "paid" ? paidSlices : plannedSlices;
 
     const dueRows = groupInvoiceRows(dueTransactions, () => true);
     const editableExpenseIds = new Set(expenses.map((expense) => expense.id));
@@ -256,7 +262,7 @@ function Dashboard() {
                     slices={categorySlices}
                     empty={categoryView === "paid"
                         ? "Nenhuma despesa paga neste mês"
-                        : "Nenhuma despesa lançada neste mês"}
+                        : "Nenhuma estimativa neste mês"}
                     variant="donut"
                     options={[
                         { value: "paid", label: "Pagas" },
