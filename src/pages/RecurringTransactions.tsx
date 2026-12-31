@@ -8,18 +8,16 @@ import RecurringTransactionItem from "../components/items/RecurringTransactionIt
 import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
 import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
 import PrimaryButton from "../components/ui/PrimaryButton/PrimaryButton";
-import TotalCard from "../components/ui/TotalCard/TotalCard";
 import { useAuthStore } from "../stores/authStore";
 import { useMemberFilterStore } from "../stores/memberFilterStore";
 import { toastApiError } from "../utils/toast";
 
 import "./RecurringTransactions.css";
 
-export function RecurringTransactions() {
+function RecurringTransactions() {
   const activeWorkspaceId = useAuthStore((state) => state.activeWorkspaceId);
   const memberId = useMemberFilterStore((state) => state.memberId);
   const [items, setItems] = useState<RecurringTransaction[]>([]);
-  const [netAmount, setNetAmount] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const scopeKey = `${activeWorkspaceId ?? ""}:${memberId}`;
@@ -36,7 +34,6 @@ export function RecurringTransactions() {
       .then((res) => {
         if (cancelled) return;
         setItems(res.recurringTransactions);
-        setNetAmount(res.netAmount);
         setLoadedKey(requestKey);
       })
       .catch((err) => {
@@ -51,8 +48,7 @@ export function RecurringTransactions() {
 
   return (
     <div className="page-container">
-      <div className="page-header with-total">
-        <TotalCard label="Saldo das recorrentes" value={netAmount} loading={loading} />
+      <div className="page-header">
         <PrimaryButton
           buttonText="+ Recorrente"
           onClick={() => {

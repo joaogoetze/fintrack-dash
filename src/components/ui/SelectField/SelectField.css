@@ -9,7 +9,7 @@
   appearance: none;
   padding: 10px 36px 10px 12px;
   cursor: pointer;
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   border: 1px solid var(--divider);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
@@ -29,7 +29,7 @@
 }
 
 .select-wrapper select option {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   color: var(--text-primary);
 }
 

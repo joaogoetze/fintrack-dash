@@ -1,6 +1,6 @@
 .form-field .currency-input,
 .currency-input {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   border: 1px solid var(--divider);
   border-radius: var(--radius-sm);
   padding: 10px 12px;

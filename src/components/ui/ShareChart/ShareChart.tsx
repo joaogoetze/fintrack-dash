@@ -16,6 +16,46 @@ const COLORS = [
   "#4e8b5a",
   "#8f7d62",
   "#3d6b78",
+  "#c47a8a",
+  "#7a8fc4",
+  "#c4b06a",
+  "#6ab5a8",
+  "#b57a9e",
+  "#8aaa5a",
+  "#d4a06a",
+  "#5a8a9a",
+  "#a67c52",
+  "#6b9e8a",
+  "#c46a6a",
+  "#8a7ab5",
+  "#9aaa4e",
+  "#4e7a8b",
+  "#c49a7a",
+  "#5a9a6a",
+  "#b58a4e",
+  "#6a7a9e",
+  "#a35a6a",
+  "#7aaa8a",
+  "#8a6a4e",
+  "#4e9a8a",
+  "#b56a4e",
+  "#6a8a5a",
+  "#9a6a8a",
+  "#5a7a4e",
+  "#c4a88a",
+  "#4e6a7a",
+  "#8aaa7a",
+  "#a34e5a",
+  "#6a9a4e",
+  "#7a6a9a",
+  "#b5a05a",
+  "#4e8a7a",
+  "#c47a5a",
+  "#5a6a8a",
+  "#9a8a4e",
+  "#6aaa9a",
+  "#8a5a6a",
+  "#7a9a5a",
 ];
 
 export type ShareSlice = {
@@ -111,12 +151,13 @@ function ShareChart({
 
   return (
     <section className="share-chart-section">
-      {titleHref ? (
-        <Link to={titleHref} className="dashboard-section-title dashboard-section-link">{title}</Link>
-      ) : (
-        <h2 className="dashboard-section-title">{title}</h2>
-      )}
       <div className="share-chart">
+      <div className="share-chart-top">
+        {titleHref ? (
+          <Link to={titleHref} className="share-chart-title dashboard-section-link">{title}</Link>
+        ) : (
+          <h2 className="share-chart-title">{title}</h2>
+        )}
       {hasHeader && (
       <div className="share-chart-header">
         {subtitle && <p className="share-chart-subtitle">{subtitle}</p>}
@@ -141,6 +182,7 @@ function ShareChart({
         )}
       </div>
       )}
+      </div>
       {isEmpty ? (
         <p className="share-chart-empty">{empty}</p>
       ) : (

@@ -45,6 +45,7 @@ export const createExpenseSchema = expenseSchema
   .extend({
     name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     memberId: z.number("Selecione um membro"),
+    month: z.string().regex(/^\d{4}-\d{2}$/, "Mês inválido").optional(),
   });
 
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
@@ -65,6 +66,7 @@ export const updateExpenseSchema = expenseSchema
   .extend({
     name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     memberId: z.number("Selecione um membro"),
+    month: z.string().regex(/^\d{4}-\d{2}$/, "Mês inválido").optional(),
   });
 
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;

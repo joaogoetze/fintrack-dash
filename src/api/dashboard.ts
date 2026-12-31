@@ -68,7 +68,3 @@ export function getDashboard(activeMonth: string, memberId?: number | ""): Promi
 export function getSummary(activeMonth: string, memberId?: number | ""): Promise<Summary> {
     return api.get(appendQuery(`/dashboard/summary/${activeMonth}`, { memberId }), summarySchema);
 }
-
-export function getDueTransactions(activeMonth: string, memberId?: number | ""): Promise<DueTransaction[]> {
-    return api.get(appendQuery(`/dashboard/dues/${activeMonth}`, { memberId }), dueTransactionsResponseSchema).then(data => data.map(mapDue));
-}

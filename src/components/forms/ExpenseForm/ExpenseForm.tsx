@@ -8,8 +8,9 @@ import { createExpense, deleteExpense, updateExpense } from "../../../api/expens
 import { getPaymentMethods } from "../../../api/paymentMethods";
 import { getWallets } from "../../../api/wallets";
 import { useMemberFilterStore } from "../../../stores/memberFilterStore";
+import { useMonthStore } from "../../../stores/monthStore";
 import { createExpenseSchema, updateExpenseSchema } from "../../../types";
-import { formatCurrency, toDateInputValue } from "../../../utils/formatters";
+import { toDateInputValue, todayLocal } from "../../../utils/formatters";
 import { paymentMethodLabel } from "../../../utils/paymentMethodLabel";
 import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
@@ -18,8 +19,6 @@ import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
 import DueDateField from "../DueDateField/DueDateField";
 import MemberField from "../MemberField/MemberField";
-
-import "./ExpenseForm.css";
 
 interface ExpenseFormProps {
   initial?: Expense;
@@ -30,6 +29,7 @@ interface ExpenseFormProps {
 function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
   const isEdit = Boolean(initial);
   const filterMemberId = useMemberFilterStore((state) => state.memberId);
+  const activeMonth = useMonthStore((state) => state.activeMonth);
 
   const [name, setName] = useState(initial?.name || "");
   const [amount, setAmount] = useState(initial?.amount ?? 0);
@@ -95,13 +95,12 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
 
   const selectedMethod = paymentMethods.find((method) => method.id === paymentMethodId);
   const isInvoiceMethod = selectedMethod?.kind === "invoice";
-  const isInvoice = isInvoiceMethod && !isEdit;
+  const isInvoiceCreate = isInvoiceMethod && !isEdit;
+  const isRecurringInstance = Boolean(initial?.recurringTransactionId);
+  const wasInvoice = initial?.paymentMethodKind === "invoice";
+  const showPurchaseDate = isInvoiceMethod && !isRecurringInstance;
   const isInvestment = selectedMethod?.kind === "investment";
   const installmentCountValue = Number(installmentCount);
-  const showInstallmentTotal = isInvoice
-    && Number.isInteger(installmentCountValue)
-    && installmentCountValue > 1
-    && amount > 0;
   const optionsReady = membersReady && methodsReady && categoriesReady && walletsReady;
   const canApplyInstallments = Boolean(isEdit && initial?.installmentGroupId);
   const canApplyLater = Boolean(
@@ -116,30 +115,30 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
     if (!optionsReady) return;
     setFieldErrors({});
 
-    if (!isInvoice && (paid || date) && !date) {
+    if (!isInvoiceMethod && (paid || date) && !date) {
       setFieldErrors({ date: "Escolha a data do pagamento" });
       return;
     }
-    if (!isInvoice && date && !paymentMethodId) {
+    if (!isInvoiceMethod && date && !paymentMethodId) {
       setFieldErrors({ paymentMethodId: "Método de pagamento é obrigatório para despesas pagas" });
       return;
     }
-    if (isInvoice && !paymentMethodId) {
+    if (isInvoiceMethod && !paymentMethodId) {
       setFieldErrors({ paymentMethodId: "Selecione o método de pagamento" });
       return;
     }
-    if (isInvoice && !purchasedAt) {
+    if (showPurchaseDate && !purchasedAt) {
       setFieldErrors({ purchasedAt: "Data da compra é obrigatória" });
       return;
     }
-    if (isInvoice && (!Number.isInteger(installmentCountValue) || installmentCountValue < 1 || installmentCountValue > 48)) {
+    if (isInvoiceCreate && (!Number.isInteger(installmentCountValue) || installmentCountValue < 1 || installmentCountValue > 48)) {
       setFieldErrors({ installmentCount: "Informe um número de parcelas entre 1 e 48" });
       return;
     }
     if (isInvestment && (sourceWalletId === "" || destinationWalletId === "")) {
       setFieldErrors({
-        ...(sourceWalletId === "" ? { walletId: "Selecione de onde sai" } : {}),
-        ...(destinationWalletId === "" ? { destinationWalletId: "Selecione para onde vai" } : {}),
+        ...(sourceWalletId === "" ? { walletId: "Selecione a origem" } : {}),
+        ...(destinationWalletId === "" ? { destinationWalletId: "Selecione o destino" } : {}),
       });
       return;
     }
@@ -152,17 +151,24 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       id,
       name: name.trim(),
       amount,
-      date: isInvoice ? null : (date ? date : null),
+      date: isInvoiceMethod
+        ? (wasInvoice ? (initial?.date ?? null) : null)
+        : (date ? date : null),
       dueDate: isInvoiceMethod ? undefined : (dueDate ? dueDate : null),
       walletId: isInvestment && sourceWalletId !== "" ? sourceWalletId : null,
       destinationWalletId: isInvestment && destinationWalletId !== "" ? destinationWalletId : null,
       paymentMethodId: paymentMethodId === "" ? null : paymentMethodId,
-      purchasedAt: isInvoice ? purchasedAt : (initial?.purchasedAt ?? null),
-      installmentCount: isInvoice ? installmentCountValue : 1,
+      purchasedAt: isInvoiceMethod
+        ? (purchasedAt || initial?.purchasedAt || null)
+        : null,
+      installmentCount: isInvoiceCreate ? installmentCountValue : 1,
       categoryId: categoryId === "" ? null : categoryId,
       recurringTransactionId: initial?.recurringTransactionId ?? null,
-      paid: isInvoice ? false : Boolean(date),
+      paid: isInvoiceMethod
+        ? (wasInvoice ? Boolean(initial?.paid) : false)
+        : Boolean(date),
       memberId: memberId === "" ? undefined : memberId,
+      month: activeMonth,
     };
 
     const schema = isEdit ? updateExpenseSchema : createExpenseSchema;
@@ -218,6 +224,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
               paid: snapshot.paid,
               memberId: snapshot.memberId ?? (data as UpdateExpenseInput).memberId,
               recurringTransactionId: snapshot.recurringTransactionId,
+              month: activeMonth,
             });
           } else {
             await deleteExpense(saved.id);
@@ -268,9 +275,9 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       <div className="form-field">
         <label
           htmlFor="expense-method"
-          className={isInvoice || date || paid ? "required" : undefined}
+          className={isInvoiceMethod || date || paid ? "required" : undefined}
         >
-          Método de pagamento
+          {isInvoiceMethod || date || paid ? "Método de pagamento" : "Método de pagamento (opcional)"}
         </label>
         <SelectField
           id="expense-method"
@@ -280,11 +287,11 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
             const value = e.target.value === "" ? "" : Number(e.target.value);
             const next = paymentMethods.find((method) => method.id === value);
             const nextInvoice = next?.kind === "invoice";
-            if (nextInvoice && !isInvoice) {
-              const kept = date || purchasedAt;
+            if (nextInvoice && !isInvoiceMethod) {
+              const kept = date || purchasedAt || dueDate;
               setPurchasedAt(kept);
-            } else if (!nextInvoice && isInvoice) {
-              const kept = purchasedAt || date;
+            } else if (!nextInvoice && isInvoiceMethod) {
+              const kept = (isEdit && initial?.date ? toDateInputValue(initial.date) : "") || purchasedAt || date;
               setDate(kept);
               setPaid(Boolean(kept));
             }
@@ -306,7 +313,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       {isInvestment && (
         <>
           <div className="form-field">
-            <label htmlFor="expense-source" className="required">De onde sai</label>
+            <label htmlFor="expense-source" className="required">De (Origem)</label>
             <SelectField
               id="expense-source"
               value={sourceWalletId}
@@ -319,7 +326,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
               aria-required
               aria-invalid={!!fieldErrors.walletId}
             >
-              <option value="">Selecione a origem</option>
+              <option value="">Selecione...</option>
               {wallets.map((wallet) => (
                 <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
               ))}
@@ -327,7 +334,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
             {fieldErrors.walletId && <span className="field-error">{fieldErrors.walletId}</span>}
           </div>
           <div className="form-field">
-            <label htmlFor="expense-dest" className="required">Para onde vai</label>
+            <label htmlFor="expense-dest" className="required">Para (Destino)</label>
             <SelectField
               id="expense-dest"
               value={destinationWalletId}
@@ -339,7 +346,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
               aria-required
               aria-invalid={!!fieldErrors.destinationWalletId}
             >
-              <option value="">Selecione o destino</option>
+              <option value="">Selecione...</option>
               {wallets.map((wallet) => (
                 <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
               ))}
@@ -349,7 +356,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         </>
       )}
 
-      {isInvoice && (
+      {isInvoiceCreate && (
         <div className="form-field">
           <label htmlFor="expense-installments">Parcelas</label>
           <input
@@ -370,7 +377,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
 
       <div className="form-field">
         <label htmlFor="expense-value" className="required">
-          {isInvoice ? "Valor da parcela" : "Valor"}
+          {isInvoiceCreate ? "Valor da parcela" : "Valor"}
         </label>
         <CurrencyInput
           id="expense-value"
@@ -382,15 +389,10 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
           aria-invalid={!!fieldErrors.amount}
           aria-required
         />
-        {showInstallmentTotal && (
-          <span className="field-hint">
-            {installmentCountValue}x de {formatCurrency(amount)} = {formatCurrency(Math.round(amount * 100) * installmentCountValue / 100)}
-          </span>
-        )}
         {fieldErrors.amount && <span className="field-error">{fieldErrors.amount}</span>}
       </div>
 
-      {isInvoice ? (
+      {showPurchaseDate ? (
         <div className="form-field">
           <label htmlFor="expense-purchased" className="required">Data da compra</label>
           <DateInput
@@ -406,7 +408,9 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
       ) : (
       <>
       <div className="form-field">
-        <label htmlFor="expense-date">Data do pagamento</label>
+        <label htmlFor="expense-date" className={paid ? "required" : undefined}>
+          {paid ? "Data do pagamento" : "Data do pagamento (opcional)"}
+        </label>
         <DateInput
           id="expense-date"
           value={date}
@@ -456,7 +460,7 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
         {fieldErrors.categoryId && <span className="field-error">{fieldErrors.categoryId}</span>}
       </div>
 
-      {!isInvoice && (
+      {!isInvoiceMethod && (
       <div className="form-field form-field-checkbox">
         <label htmlFor="expense-paid">
           <input
@@ -466,16 +470,17 @@ function ExpenseForm({ initial, onClose, onSaved }: ExpenseFormProps) {
             onChange={(e) => {
               const checked = e.target.checked;
               setPaid(checked);
-              if (!checked) setDate("");
+              if (checked) {
+                setDate((current) => current || todayLocal());
+              } else {
+                setDate("");
+              }
               clearFieldError("date");
               clearFieldError("paymentMethodId");
             }}
           />
           Pago
         </label>
-        <span className="field-hint">
-          Preencher a data marca como paga. Desmarcar apaga a data. Sem data, fica pendente e a data fica no vencimento.
-        </span>
       </div>
       )}
 

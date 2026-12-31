@@ -1,12 +1,12 @@
-import React, { useState } from "react";
 import { ArrowLeftRight } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
 
 import type { Wallet } from "../../../types";
-import { createTransfer } from "../../../api/transfers";
+
+import { createTransfer, deleteTransfer } from "../../../api/transfers";
 import { createTransferSchema } from "../../../types";
 import { formatCurrency } from "../../../utils/formatters";
-import { toastApiError } from "../../../utils/toast";
+import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
@@ -24,13 +24,10 @@ export const TransferForm: React.FC<TransferFormProps> = ({
   onClose,
   onSaved,
 }) => {
-  const [sourceWalletId, setSourceWalletId] = useState<number>(wallets[0]?.id || 0);
-  const [destinationWalletId, setDestinationWalletId] = useState<number>(
-    wallets[1]?.id || wallets[0]?.id || 0
-  );
+  const [sourceWalletId, setSourceWalletId] = useState<number | "">("");
+  const [destinationWalletId, setDestinationWalletId] = useState<number | "">("");
   const [amount, setAmount] = useState<number>(0);
   const [date, setDate] = useState<string>("");
-  const [description, setDescription] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -55,11 +52,10 @@ export const TransferForm: React.FC<TransferFormProps> = ({
     setFieldErrors({});
 
     const formData = {
-      sourceWalletId,
-      destinationWalletId,
+      sourceWalletId: sourceWalletId === "" ? 0 : sourceWalletId,
+      destinationWalletId: destinationWalletId === "" ? 0 : destinationWalletId,
       amount,
       date,
-      description: description.trim() || null,
     };
 
     const result = createTransferSchema.safeParse(formData);
@@ -84,14 +80,18 @@ export const TransferForm: React.FC<TransferFormProps> = ({
     setLoading(true);
 
     try {
-      await createTransfer(result.data);
+      const saved = await createTransfer(result.data);
       const sourceWallet = wallets.find((w) => w.id === sourceWalletId);
       const destWallet = wallets.find((w) => w.id === destinationWalletId);
-      toast.success(
-        `Transferência de ${formatCurrency(amount)} de "${sourceWallet?.name}" para "${destWallet?.name}" realizada!`
-      );
       onSaved();
       onClose();
+      toastWithUndo(
+        `Transferência de ${formatCurrency(amount)} de "${sourceWallet?.name}" para "${destWallet?.name}" realizada!`,
+        async () => {
+          await deleteTransfer(saved.id);
+          onSaved();
+        },
+      );
     } catch (err) {
       toastApiError(err, "Erro ao realizar transferência");
     } finally {
@@ -102,7 +102,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
   return (
     <form className="form" onSubmit={handleSubmit}>
       <div className="transfer-wallets-row">
-        <div className="transfer-wallet-col">
+        <div className="transfer-wallet-col form-field">
           <label htmlFor="source-wallet" className="required">
             De (Origem)
           </label>
@@ -110,11 +110,14 @@ export const TransferForm: React.FC<TransferFormProps> = ({
             id="source-wallet"
             value={sourceWalletId}
             onChange={(e) => {
-              setSourceWalletId(Number(e.target.value));
+              setSourceWalletId(e.target.value === "" ? "" : Number(e.target.value));
               clearFieldError("sourceWalletId");
               clearFieldError("destinationWalletId");
             }}
+            aria-required
+            aria-invalid={!!fieldErrors.sourceWalletId}
           >
+            <option value="">Selecione...</option>
             {wallets.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name} ({formatCurrency(w.balance)})
@@ -135,7 +138,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
           <ArrowLeftRight size={16} />
         </button>
 
-        <div className="transfer-wallet-col">
+        <div className="transfer-wallet-col form-field">
           <label htmlFor="destination-wallet" className="required">
             Para (Destino)
           </label>
@@ -143,10 +146,13 @@ export const TransferForm: React.FC<TransferFormProps> = ({
             id="destination-wallet"
             value={destinationWalletId}
             onChange={(e) => {
-              setDestinationWalletId(Number(e.target.value));
+              setDestinationWalletId(e.target.value === "" ? "" : Number(e.target.value));
               clearFieldError("destinationWalletId");
             }}
+            aria-required
+            aria-invalid={!!fieldErrors.destinationWalletId}
           >
+            <option value="">Selecione...</option>
             {wallets.map((w) => (
               <option key={w.id} value={w.id}>
                 {w.name} ({formatCurrency(w.balance)})
@@ -194,17 +200,6 @@ export const TransferForm: React.FC<TransferFormProps> = ({
         {fieldErrors.date && (
           <span className="field-error">{fieldErrors.date}</span>
         )}
-      </div>
-
-      <div className="form-field">
-        <label htmlFor="transfer-description">Descrição (opcional)</label>
-        <input
-          id="transfer-description"
-          type="text"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Ex: Guardar na caixinha, Reserva de emergência"
-        />
       </div>
 
       <div className="form-actions">

@@ -148,7 +148,7 @@ function InvoiceCycleItem(props: InvoiceCycleItemProps) {
             <span className="item-date">{formatDate(first.dueDate) || "—"}</span>
           </div>
           <div className="item-cell item-wallet-cell">
-            <span className="item-wallet">{paymentMethodLabel(first)}</span>
+            <span className="item-wallet">{paymentMethodLabel(first, "Fatura")}</span>
           </div>
           <div className="item-cell item-status-cell">{chip}</div>
           <div className="item-cell item-actions-cell" />

@@ -7,6 +7,7 @@ import type { WalletDeleteImpact } from "../../../utils/deleteImpact";
 import { deleteWallet, getWalletDeleteImpact, restoreWallet } from "../../../api/wallets";
 import { walletDeleteMessage } from "../../../utils/deleteImpact";
 import { formatCurrency } from "../../../utils/formatters";
+import { paymentMethodKindLabel } from "../../../utils/paymentMethodLabel";
 import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import MemberAvatar from "../../ui/MemberAvatar/MemberAvatar";
@@ -65,7 +66,7 @@ function WalletItem({ wallet, onUpdate, onEdit }: WalletItemProps) {
             {(wallet.methods?.length ?? 0) > 0 && (
               <span className="wallet-card-methods">
                 {(wallet.methods ?? []).map((method) => (
-                  method.kind === "invoice" ? "Fatura" : "Imediato"
+                  paymentMethodKindLabel(method.kind)
                 )).join(" · ")}
               </span>
             )}

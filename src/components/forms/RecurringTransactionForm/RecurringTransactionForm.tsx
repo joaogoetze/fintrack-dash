@@ -282,7 +282,9 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
       </div>
 
       <div className="form-field">
-        <label htmlFor="recurring-due" className="required">Vence todo dia</label>
+        <label htmlFor="recurring-due" className="required">
+          {type === "income" ? "Recebe até o dia" : "Vence todo dia"}
+        </label>
         <input
           id="recurring-due"
           type="number"
@@ -301,7 +303,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
 
       {type === "expense" && (
         <div className="form-field">
-          <label htmlFor="recurring-category">Categoria</label>
+          <label htmlFor="recurring-category">Categoria (opcional)</label>
           <SelectField
             id="recurring-category"
             value={categoryId}
@@ -312,7 +314,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
               clearFieldError("categoryId");
             }}
           >
-            <option value="">Selecione uma categoria (opcional)</option>
+            <option value="">Selecione uma categoria</option>
             {categories.map(category => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -325,14 +327,14 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
 
       {type === "income" ? (
         <div className="form-field">
-          <label htmlFor="recurring-wallet">Carteira</label>
+          <label htmlFor="recurring-wallet">Carteira (opcional)</label>
           <SelectField
             id="recurring-wallet"
             value={walletId}
             disabled={!walletsReady}
             onChange={(e) => setWalletId(e.target.value === "" ? "" : Number(e.target.value))}
           >
-            <option value="">Nenhuma</option>
+            <option value="">Selecione uma carteira</option>
             {wallets.map((wallet) => (
               <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
             ))}
@@ -340,7 +342,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
         </div>
       ) : (
         <div className="form-field">
-          <label htmlFor="recurring-method">Método de pagamento</label>
+          <label htmlFor="recurring-method">Método de pagamento (opcional)</label>
           <SelectField
             id="recurring-method"
             value={paymentMethodId}
@@ -350,7 +352,7 @@ function RecurringTransactionForm({ initial, onClose, onSaved }: RecurringTransa
               clearFieldError("paymentMethodId");
             }}
           >
-            <option value="">Nenhum</option>
+            <option value="">Selecione um método</option>
             {paymentMethods.map((method) => (
               <option key={method.id} value={method.id}>
                 {paymentMethodLabel(method)}

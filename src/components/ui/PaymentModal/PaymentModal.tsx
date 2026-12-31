@@ -101,11 +101,13 @@ function PaymentModal({
 
   const selectedMethod = methods.find((method) => method.id === paymentMethodId);
   const isInvestment = selectedMethod?.kind === "investment";
+  const canConfirm = mode === "receive"
+    ? receiveWalletId !== "" && wallets.length > 0
+    : paymentMethodId !== "" && methods.length > 0 && !(isInvestment && (sourceWalletId === "" || destinationWalletId === ""));
 
   const handleConfirm = () => {
+    if (!canConfirm) return;
     if (mode === "receive") {
-            if (receiveWalletId === "") return;
-      if (!paymentDate) return;
       onConfirm({
         walletId: Number(receiveWalletId),
         date: paymentDate ? paymentDate : null,
@@ -113,8 +115,6 @@ function PaymentModal({
       onClose();
       return;
     }
-    if (paymentMethodId === "") return;
-    if (isInvestment && (sourceWalletId === "" || destinationWalletId === "")) return;
     onConfirm({
       paymentMethodId: Number(paymentMethodId),
       date: paymentDate ? paymentDate : null,
@@ -126,11 +126,23 @@ function PaymentModal({
     onClose();
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleConfirm();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key !== "Enter") return;
+    if (e.target instanceof HTMLButtonElement) return;
+    e.preventDefault();
+    handleConfirm();
+  };
+
   const showInvoiceOption = Boolean(invoiceExpenseId && cycle && cycle.count > 1);
 
   return (
     <DynamicModal isOpen={isOpen} onClose={onClose} title={mode === "receive" ? "Confirmar recebimento" : "Confirmar pagamento"}>
-      <div className="form">
+      <form className="form" onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
         {mode === "receive" ? (
           <div className="form-field">
             <label htmlFor="receive-wallet" className="required">Carteira</label>
@@ -157,7 +169,7 @@ function PaymentModal({
           <label htmlFor="payment-method-select" className="required">Método de pagamento</label>
           {methods.length === 0 ? (
             <p className="field-error">
-              Nenhum método de pagamento. Cadastre Imediato ou Fatura em <Link to="/wallets" onClick={onClose}>Carteiras</Link>.
+              Nenhum método de pagamento. Cadastre Débito/Pix ou Crédito em <Link to="/wallets" onClick={onClose}>Carteiras</Link>.
             </p>
           ) : (
             <SelectField
@@ -178,8 +190,8 @@ function PaymentModal({
         )}
 
         <div className="form-field">
-          <label htmlFor="payment-date" className={mode === "receive" ? "required" : undefined}>
-            {mode === "receive" ? "Data do recebimento" : "Data do pagamento"}
+          <label htmlFor="payment-date">
+            {mode === "receive" ? "Data do recebimento (opcional)" : "Data do pagamento (opcional)"}
           </label>
           <DateInput
             id="payment-date"
@@ -190,13 +202,13 @@ function PaymentModal({
 
         {showCategory && !settleInvoice && (
           <div className="form-field">
-            <label htmlFor="payment-category">Categoria</label>
+            <label htmlFor="payment-category">Categoria (opcional)</label>
             <SelectField
               id="payment-category"
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value === "" ? "" : Number(e.target.value))}
             >
-              <option value="">Sem categoria</option>
+              <option value="">Selecione uma categoria</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>{category.name}</option>
               ))}
@@ -207,26 +219,26 @@ function PaymentModal({
         {isInvestment && (
           <>
             <div className="form-field">
-              <label htmlFor="invest-source" className="required">De onde sai</label>
+              <label htmlFor="invest-source" className="required">De (Origem)</label>
               <SelectField
                 id="invest-source"
                 value={sourceWalletId}
                 onChange={(e) => setSourceWalletId(e.target.value === "" ? "" : Number(e.target.value))}
               >
-                <option value="">Selecione a origem</option>
+                <option value="">Selecione...</option>
                 {wallets.map((wallet) => (
                   <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
                 ))}
               </SelectField>
             </div>
             <div className="form-field">
-              <label htmlFor="invest-dest" className="required">Para onde vai</label>
+              <label htmlFor="invest-dest" className="required">Para (Destino)</label>
               <SelectField
                 id="invest-dest"
                 value={destinationWalletId}
                 onChange={(e) => setDestinationWalletId(e.target.value === "" ? "" : Number(e.target.value))}
               >
-                <option value="">Selecione o destino</option>
+                <option value="">Selecione...</option>
                 {wallets.map((wallet) => (
                   <option key={wallet.id} value={wallet.id}>{wallet.name}</option>
                 ))}
@@ -236,7 +248,7 @@ function PaymentModal({
         )}
 
         {lockSettleInvoice ? (
-          <p className="field-hint">
+          <p>
             Toda a fatura será paga{cycle ? ` — ${cycle.count} ${cycle.count === 1 ? "item" : "itens"}, ${formatCurrency(cycle.total)}` : ""}. Cada item mantém a própria categoria.
           </p>
         ) : showInvoiceOption && (
@@ -250,9 +262,6 @@ function PaymentModal({
               />
               Pagar toda a fatura — {cycle!.count} itens, {formatCurrency(cycle!.total)}
             </label>
-            {settleInvoice && (
-              <span className="field-hint">Cada item mantém a própria categoria.</span>
-            )}
           </div>
         )}
 
@@ -261,17 +270,14 @@ function PaymentModal({
             Cancelar
           </button>
           <button
-            type="button"
+            type="submit"
             className="btn-save"
-            onClick={handleConfirm}
-            disabled={mode === "receive"
-              ? receiveWalletId === "" || wallets.length === 0 || !paymentDate
-              : paymentMethodId === "" || methods.length === 0 || (isInvestment && (sourceWalletId === "" || destinationWalletId === ""))}
+            disabled={!canConfirm}
           >
             Confirmar
           </button>
         </div>
-      </div>
+      </form>
     </DynamicModal>
   );
 }

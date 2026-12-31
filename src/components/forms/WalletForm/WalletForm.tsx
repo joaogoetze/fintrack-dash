@@ -10,8 +10,6 @@ import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import MemberField from "../MemberField/MemberField";
 
-import "./WalletForm.css";
-
 interface WalletFormProps {
   initial?: Wallet;
   onClose: () => void;
@@ -183,7 +181,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
         />
 
         <div className="form-field">
-          <label htmlFor="wallet-balance">Saldo</label>
+          <label htmlFor="wallet-balance">Saldo (opcional)</label>
           <CurrencyInput
             id="wallet-balance"
             value={balance}
@@ -198,7 +196,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
         </div>
 
         <div className="form-field">
-          <span>Métodos de pagamento</span>
+          <span>Métodos de pagamento (opcional)</span>
           <div className="form-field-checkbox">
             <label htmlFor="wallet-method-immediate">
               <input
@@ -207,7 +205,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
                 checked={immediate}
                 onChange={(e) => handleImmediateChange(e.target.checked)}
               />
-              Imediato
+              Débito/Pix
             </label>
           </div>
           <div className="form-field-checkbox">
@@ -218,7 +216,7 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
                 checked={invoice}
                 onChange={(e) => handleInvoiceChange(e.target.checked)}
               />
-              Fatura
+              Crédito
             </label>
           </div>
         </div>
@@ -269,11 +267,11 @@ function WalletForm({ initial, onClose, onSaved }: WalletFormProps) {
 
       <ConfirmDialog
         isOpen={pendingUncheck !== null}
-        title={pendingUncheck === "invoice" ? "Desmarcar Fatura" : "Desmarcar Imediato"}
+        title={pendingUncheck === "invoice" ? "Desmarcar Crédito" : "Desmarcar Débito/Pix"}
         message={
           pendingUncheck === "invoice"
-            ? "Desmarcar Fatura remove o método desta carteira. Lançamentos que o usam ficam sem método."
-            : "Desmarcar Imediato remove o método desta carteira. Lançamentos que o usam ficam sem método."
+            ? "Desmarcar Crédito remove o método desta carteira. Lançamentos que o usam ficam sem método."
+            : "Desmarcar Débito/Pix remove o método desta carteira. Lançamentos que o usam ficam sem método."
         }
         confirmText="Desmarcar"
         onConfirm={confirmUncheck}

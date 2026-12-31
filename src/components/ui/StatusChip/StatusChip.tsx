@@ -42,7 +42,7 @@ function StatusChip({ status, paid, type, onClick, disabled, paidLabel, locked }
   return (
     <button
       type="button"
-      className={`paid-toggle ${statusModifiers[status]}`}
+      className={`paid-toggle ${statusModifiers[status]}${locked && !disabled ? " is-locked" : ""}`}
       onClick={locked ? undefined : onClick}
       disabled={disabled || locked}
       title={title}

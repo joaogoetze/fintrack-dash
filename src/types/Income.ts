@@ -31,6 +31,7 @@ export const createIncomeSchema = incomeSchema
   .extend({
     name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     memberId: z.number("Selecione um membro"),
+    month: z.string().regex(/^\d{4}-\d{2}$/, "Mês inválido").optional(),
   });
 
 export type CreateIncomeInput = z.infer<typeof createIncomeSchema>;
@@ -51,6 +52,7 @@ export const updateIncomeSchema = incomeSchema
   .extend({
     name: z.string().trim().min(1, "Nome é obrigatório").max(80, "Nome deve ter no máximo 80 caracteres"),
     memberId: z.number("Selecione um membro"),
+    month: z.string().regex(/^\d{4}-\d{2}$/, "Mês inválido").optional(),
   });
 
 export type UpdateIncomeInput = z.infer<typeof updateIncomeSchema>;

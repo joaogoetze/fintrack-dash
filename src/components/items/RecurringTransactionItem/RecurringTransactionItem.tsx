@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Repeat, Calendar, Tag, Pencil, Trash2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Calendar, Pencil, Tag, Trash2, Wallet } from "lucide-react";
 import { useState } from "react";
 
 import type { RecurringTransaction } from "../../../types";
@@ -33,9 +33,11 @@ export default function RecurringTransactionItem({
       const match = transaction.dueDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (match) {
         const day = parseInt(match[3], 10);
-        return `Vence todo dia ${day}`;
+        return isIncome ? `Recebe até o dia ${day}` : `Vence todo dia ${day}`;
       }
-      return `Vence em ${formatDate(transaction.dueDate)}`;
+      return isIncome
+        ? `Recebe até ${formatDate(transaction.dueDate)}`
+        : `Vence em ${formatDate(transaction.dueDate)}`;
     }
     if (transaction.startDate) {
       return `A partir de ${formatMonth(transaction.startDate)}`;
@@ -86,6 +88,7 @@ export default function RecurringTransactionItem({
               </span>
               {isIncome && transaction.walletName && (
                 <span className="recurring-start-date">
+                  <Wallet size={13} />
                   <DeletedEntityLabel name={transaction.walletName} deleted={transaction.walletDeleted} empty="" />
                 </span>
               )}
@@ -107,9 +110,6 @@ export default function RecurringTransactionItem({
           <span className={`recurring-item-amount ${isIncome ? "amount-income" : "amount-expense"}`}>
             {isIncome ? "+ " : "- "}
             {formatCurrency(transaction.amount)}
-          </span>
-          <span className="recurring-indicator">
-            <Repeat size={12} /> Mensal
           </span>
         </div>
 

@@ -5,16 +5,15 @@ import type { Income, CreateIncomeInput, UpdateIncomeInput } from "../../../type
 import { createIncome, deleteIncome, updateIncome } from "../../../api/incomes";
 import { getWallets } from "../../../api/wallets";
 import { useMemberFilterStore } from "../../../stores/memberFilterStore";
+import { useMonthStore } from "../../../stores/monthStore";
 import { createIncomeSchema, updateIncomeSchema } from "../../../types";
-import { toDateInputValue } from "../../../utils/formatters";
+import { toDateInputValue, todayLocal } from "../../../utils/formatters";
 import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 import DateInput from "../../ui/DateInput/DateInput";
 import SelectField from "../../ui/SelectField/SelectField";
 import DueDateField from "../DueDateField/DueDateField";
 import MemberField from "../MemberField/MemberField";
-
-import "./IncomeForm.css";
 
 interface IncomeFormProps {
   initial?: Income;
@@ -25,6 +24,7 @@ interface IncomeFormProps {
 function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
   const isEdit = Boolean(initial);
   const filterMemberId = useMemberFilterStore((state) => state.memberId);
+  const activeMonth = useMonthStore((state) => state.activeMonth);
 
   const [name, setName] = useState(initial?.name || "");
   const [amount, setAmount] = useState(initial?.amount ?? 0);
@@ -91,6 +91,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
       paid: Boolean(date),
       projected,
       memberId: memberId === "" ? undefined : memberId,
+      month: activeMonth,
     };
 
     const schema = isEdit ? updateIncomeSchema : createIncomeSchema;
@@ -128,6 +129,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
             projected: snapshot.projected,
             memberId: snapshot.memberId ?? (result.data as UpdateIncomeInput).memberId,
             recurringTransactionId: snapshot.recurringTransactionId,
+            month: activeMonth,
           });
         } else {
           await deleteIncome(saved.id);
@@ -190,7 +192,9 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
       </div>
 
       <div className="form-field">
-        <label htmlFor="income-date">Data do recebimento</label>
+        <label htmlFor="income-date" className={paid ? "required" : undefined}>
+          {paid ? "Data do recebimento" : "Data do recebimento (opcional)"}
+        </label>
         <DateInput
           id="income-date"
           value={date}
@@ -221,7 +225,7 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
           htmlFor="income-wallet"
           className={date || paid ? "required" : undefined}
         >
-          Carteira
+          {date || paid ? "Carteira" : "Carteira (opcional)"}
         </label>
         <SelectField
           id="income-wallet"
@@ -251,16 +255,17 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
             onChange={(e) => {
               const checked = e.target.checked;
               setPaid(checked);
-              if (!checked) setDate("");
+              if (checked) {
+                setDate((current) => current || todayLocal());
+              } else {
+                setDate("");
+              }
               clearFieldError("date");
               clearFieldError("walletId");
             }}
           />
           Recebido
         </label>
-        <span className="field-hint">
-          Preencher a data marca como recebida. Desmarcar apaga a data. Sem data, fica pendente e a data fica no vencimento.
-        </span>
       </div>
 
       <div className="form-field form-field-checkbox">
@@ -273,9 +278,6 @@ function IncomeForm({ initial, onClose, onSaved }: IncomeFormProps) {
           />
           Prevista
         </label>
-        <span className="field-hint">
-          Soma em receitas previstas do mês, mesmo sem vencimento. Preencher o vencimento marca.
-        </span>
       </div>
 
       <div className="form-actions">

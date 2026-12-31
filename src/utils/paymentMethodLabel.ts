@@ -1,4 +1,5 @@
 type PaymentMethodKind = "immediate" | "invoice" | "investment";
+type InvoiceLabel = "Crédito" | "Fatura";
 
 type PaymentMethodLabelSource = {
   kind?: PaymentMethodKind | null;
@@ -7,16 +8,22 @@ type PaymentMethodLabelSource = {
   paymentMethodWalletName?: string | null;
 };
 
-export function paymentMethodKindLabel(kind: PaymentMethodKind | null | undefined): string {
-  if (kind === "invoice") return "Fatura";
+export function paymentMethodKindLabel(
+  kind: PaymentMethodKind | null | undefined,
+  invoiceLabel: InvoiceLabel = "Crédito",
+): string {
+  if (kind === "invoice") return invoiceLabel;
   if (kind === "investment") return "Investimento";
-  return "Imediato";
+  return "Débito/Pix";
 }
 
-export function paymentMethodLabel(source: PaymentMethodLabelSource): string {
+export function paymentMethodLabel(
+  source: PaymentMethodLabelSource,
+  invoiceLabel: InvoiceLabel = "Crédito",
+): string {
   const kind = source.kind ?? source.paymentMethodKind;
   if (kind === "investment") return "Investimento";
-  const type = paymentMethodKindLabel(kind);
+  const type = paymentMethodKindLabel(kind, invoiceLabel);
   const wallet = source.walletName ?? source.paymentMethodWalletName;
   const name = wallet?.trim();
   return name ? `${type} · ${name}` : type;

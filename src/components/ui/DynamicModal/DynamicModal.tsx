@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { X } from "lucide-react";
 import { useEffect } from "react";
 
 import "./DynamicModal.css";
@@ -30,8 +31,8 @@ function DynamicModal({ isOpen, onClose, title, children }: DynamicModalProps) {
       <div className="modal-container" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 className="modal-title">{title}</h2>
-          <button className="modal-close" onClick={onClose} type="button">
-            &times;
+          <button className="modal-close" onClick={onClose} type="button" aria-label="Fechar">
+            <X size={18} />
           </button>
         </div>
         <div className="modal-body">{children}</div>

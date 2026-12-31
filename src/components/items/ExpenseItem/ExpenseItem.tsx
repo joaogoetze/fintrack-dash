@@ -142,7 +142,7 @@ function ExpenseItem({ expense, onUpdate, onEdit, nested = false }: ExpenseItemP
           <span className="item-wallet">
             {expense.paymentMethodId ? (
               <>
-                {paymentMethodLabel(expense)}
+                {paymentMethodLabel(expense, "Fatura")}
                 {expense.destinationWalletName ? (
                   <>
                     {" → "}

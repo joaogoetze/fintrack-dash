@@ -7,8 +7,6 @@ import { createCategorySchema, updateCategorySchema } from "../../../types";
 import { toastApiError, toastWithUndo } from "../../../utils/toast";
 import CurrencyInput from "../../ui/CurrencyInput/CurrencyInput";
 
-import "./CategoryForm.css";
-
 interface CategoryFormProps {
   initial?: Category;
   activeMonth: string;
@@ -134,7 +132,7 @@ function CategoryForm({ initial, activeMonth, hasMonthRow, monthAmount, onClose,
       </div>
 
       <div className="form-field">
-        <label htmlFor="category-estimated">Estimativa mensal padrão</label>
+        <label htmlFor="category-estimated">Estimativa mensal padrão (opcional)</label>
         <CurrencyInput
           id="category-estimated"
           value={estimatedAmount}
@@ -144,24 +142,18 @@ function CategoryForm({ initial, activeMonth, hasMonthRow, monthAmount, onClose,
           }}
           aria-invalid={!!fieldErrors.estimatedAmount}
         />
-        <span className="field-hint">
-          Padrão dos meses que ainda não têm estimativa. Não altera meses já gravados.
-        </span>
         {fieldErrors.estimatedAmount && (
           <span className="field-error">{fieldErrors.estimatedAmount}</span>
         )}
       </div>
 
       <div className="form-field">
-        <label htmlFor="category-month-estimate">Estimativa deste mês</label>
+        <label htmlFor="category-month-estimate">Estimativa deste mês (opcional)</label>
         <CurrencyInput
           id="category-month-estimate"
           value={monthEstimate}
           onChange={setMonthEstimate}
         />
-        <span className="field-hint">
-          Teto só deste mês. Vazio tira a estimativa deste mês.
-        </span>
       </div>
 
       <div className="form-actions">

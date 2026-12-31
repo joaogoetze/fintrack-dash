@@ -1,4 +1,7 @@
-import { todayLocal } from "../../../utils/formatters";
+import { Calendar } from "lucide-react";
+import { useRef } from "react";
+
+import { formatDate } from "../../../utils/formatters";
 
 import "./DateInput.css";
 
@@ -15,29 +18,43 @@ function DateInput({
   onChange,
   "aria-invalid": ariaInvalid,
 }: DateInputProps) {
-  if (!value) {
-    return (
+  const inputRef = useRef<HTMLInputElement>(null);
+  const label = value ? (formatDate(value) ?? value) : "Nenhuma data selecionada";
+
+  const openPicker = () => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    try {
+      input.showPicker();
+    } catch {
+      input.click();
+    }
+  };
+
+  return (
+    <div className="date-input-field">
       <button
         type="button"
         id={id}
-        className="date-input date-input-empty"
+        className={`date-input${value ? "" : " date-input-empty"}`}
         aria-invalid={ariaInvalid}
-        onClick={() => onChange(todayLocal())}
+        aria-haspopup="dialog"
+        onClick={openPicker}
       >
-        Nenhuma data selecionada
+        <span>{label}</span>
+        <Calendar size={16} aria-hidden="true" />
       </button>
-    );
-  }
-
-  return (
-    <input
-      id={id}
-      className="date-input"
-      type="date"
-      value={value}
-      aria-invalid={ariaInvalid}
-      onChange={(e) => onChange(e.target.value)}
-    />
+      <input
+        ref={inputRef}
+        className="date-input-native"
+        type="date"
+        tabIndex={-1}
+        aria-hidden="true"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
   );
 }
 

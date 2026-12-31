@@ -55,22 +55,6 @@ export const dueExpenseSchema = z.object({
   paid: z.boolean().optional(),
 });
 
-export type DueExpense = z.infer<typeof dueExpenseSchema> & {
-  date: string;
-  dueDate: string;
-  walletId: number | null;
-  walletName?: string;
-  walletDeleted?: boolean;
-  memberId: number | null;
-  recurringTransactionId: number | null;
-  paid: boolean;
-  categoryName?: string | null;
-  categoryDeleted?: boolean;
-  installmentGroupId?: number | null;
-  installmentIndex?: number | null;
-  installmentCount?: number | null;
-};
-
 export const dueTransactionSchema = dueExpenseSchema.extend({
   type: z.enum(["income", "expense"]),
 });
@@ -93,5 +77,3 @@ export type DueTransaction = z.infer<typeof dueTransactionSchema> & {
 };
 
 export const dueTransactionsResponseSchema = z.array(dueTransactionSchema);
-
-export type DueTransactionsResponse = z.infer<typeof dueTransactionsResponseSchema>;

@@ -115,7 +115,7 @@ function DueTransactionItem({ transaction, onUpdate }: DueTransactionItemProps) 
               <span className="due-card-context">
                 {transaction.paymentMethodId ? (
                   <>
-                    {paymentMethodLabel(transaction)}
+                    {paymentMethodLabel(transaction, "Fatura")}
                     {transaction.destinationWalletName ? (
                       <>
                         {" → "}

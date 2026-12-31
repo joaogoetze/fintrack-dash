@@ -109,3 +109,8 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+.paid-toggle.is-locked:disabled {
+  opacity: 1;
+  cursor: default;
+}

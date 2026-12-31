@@ -10,3 +10,7 @@ export function createTransfer(data: CreateTransferInput): Promise<Transfer> {
   return api.post("/transfers", data, createTransferSchema, transferSchema);
 }
 
+export function deleteTransfer(id: number): Promise<void> {
+  return api.delete(`/transfers/${id}`);
+}
+

@@ -129,7 +129,7 @@ export function ApiTokensSection({ workspaceId }: ApiTokensSectionProps) {
         <div className="api-token-secret">
           <p>Copie agora. Você não verá este token de novo.</p>
           <code>{createdToken}</code>
-          <button type="button" className="btn-primary" onClick={() => handleCopy(createdToken)}>
+          <button type="button" className="btn-save" onClick={() => handleCopy(createdToken)}>
             <Copy size={14} /> Copiar
           </button>
         </div>
@@ -141,10 +141,9 @@ export function ApiTokensSection({ workspaceId }: ApiTokensSectionProps) {
           placeholder="Nome (ex: Cursor)"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="modal-input"
           maxLength={60}
         />
-        <button type="submit" disabled={isSubmitting} className="btn-primary">
+        <button type="submit" disabled={isSubmitting} className="btn-save">
           {isSubmitting ? "Gerando..." : "Gerar token"}
         </button>
       </form>

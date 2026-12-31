@@ -6,9 +6,10 @@ import type { CategoryDeleteImpact } from "../../../utils/deleteImpact";
 
 import { deleteCategory, getCategoryDeleteImpact, restoreCategory } from "../../../api/categories";
 import { categoryDeleteMessage } from "../../../utils/deleteImpact";
-import { formatCurrency } from "../../../utils/formatters";
 import { deleteWithUndo, toastApiError } from "../../../utils/toast";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import EstimateStatus from "../../ui/EstimateStatus/EstimateStatus";
+import MonthMeter from "../../ui/MonthMeter/MonthMeter";
 
 import "./CategoryItem.css";
 
@@ -50,62 +51,46 @@ function CategoryItem({ category, estimate, onUpdate, onEdit }: CategoryItemProp
     );
   };
 
-  const cap = estimate?.cap ?? 0;
-  const spent = estimate?.spent ?? 0;
-  const remaining = estimate?.remaining ?? Math.max(0, cap - spent);
-  const overspent = spent > cap && cap > 0;
-  const progressPercent = cap > 0
-    ? Math.min(100, Math.round((spent / cap) * 100))
-    : 0;
-
   if (removed) return null;
 
   return (
     <>
       <div className="category-card">
-        <div className="category-card-main">
+        <div className="category-card-header">
           <div className="category-card-name-wrapper">
             <div className="category-icon">
               <Tag size={20} />
             </div>
             <span className="category-card-name" title={category.name}>{category.name}</span>
           </div>
-          {estimate && (
-            <div className="category-estimate">
-              <div className="category-estimate-meta">
-                <span>Estimativa {formatCurrency(cap)}</span>
-                <span className={overspent ? "category-estimate-over" : ""}>
-                  {formatCurrency(spent)} de {formatCurrency(cap)}
-                </span>
-                <span>Restante {formatCurrency(remaining)}</span>
-              </div>
-              <div className="category-estimate-bar">
-                <div
-                  className={`category-estimate-fill ${overspent ? "over" : ""}`}
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-            </div>
-          )}
+          <div className="item-actions">
+            <button
+              type="button"
+              className="item-edit-btn"
+              onClick={() => onEdit?.(category)}
+              title="Editar"
+            >
+              <Pencil size={18} />
+            </button>
+            <button
+              type="button"
+              className="item-delete-btn"
+              onClick={openDelete}
+              title="Excluir"
+            >
+              <Trash2 size={18} />
+            </button>
+          </div>
         </div>
-        <div className="item-actions">
-          <button
-            type="button"
-            className="item-edit-btn"
-            onClick={() => onEdit?.(category)}
-            title="Editar"
-          >
-            <Pencil size={18} />
-          </button>
-          <button
-            type="button"
-            className="item-delete-btn"
-            onClick={openDelete}
-            title="Excluir"
-          >
-            <Trash2 size={18} />
-          </button>
-        </div>
+        {estimate && (
+          <MonthMeter
+            label="Gasto"
+            actual={estimate.spent}
+            planned={estimate.cap}
+            variant="out"
+            badge={<EstimateStatus spent={estimate.spent} cap={estimate.cap} />}
+          />
+        )}
       </div>
 
       <ConfirmDialog

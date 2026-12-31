@@ -5,11 +5,14 @@ import type { Expense, Summary, DueTransaction, Wallet } from "../types";
 
 import { getDashboard } from "../api/dashboard";
 import ExpenseForm from "../components/forms/ExpenseForm/ExpenseForm";
+import IncomeForm from "../components/forms/IncomeForm/IncomeForm";
 import DueTransactionItem from "../components/items/DueTransactionItem/DueTransactionItem";
 import InvoiceCycleItem from "../components/items/InvoiceCycleItem/InvoiceCycleItem";
 import BalanceHero from "../components/ui/BalanceHero/BalanceHero";
 import DynamicModal from "../components/ui/DynamicModal/DynamicModal";
+import EstimateStatus from "../components/ui/EstimateStatus/EstimateStatus";
 import ListSkeleton from "../components/ui/ListSkeleton/ListSkeleton";
+import MonthMeter from "../components/ui/MonthMeter/MonthMeter";
 import MonthSummary from "../components/ui/MonthSummary/MonthSummary";
 import ShareChart, { type ShareSlice } from "../components/ui/ShareChart/ShareChart";
 import { useAuthStore } from "../stores/authStore";
@@ -17,9 +20,15 @@ import { useMemberFilterStore } from "../stores/memberFilterStore";
 import { useMonthStore } from "../stores/monthStore";
 import { deletedEntityLabel } from "../utils/deletedEntityLabel";
 import { estimateView } from "../utils/estimateView";
-import { formatCurrency } from "../utils/formatters";
+import { formatCurrency, formatMonth } from "../utils/formatters";
 import { groupInvoiceRows } from "../utils/invoiceCycle";
 import { toastApiError } from "../utils/toast";
+
+function monthLabel(month: string): string {
+    const formatted = formatMonth(month);
+    const name = formatted?.split(" de ")[0] ?? "";
+    return name ? `${name.charAt(0).toUpperCase()}${name.slice(1)}` : "mês";
+}
 
 function Dashboard() {
     const activeMonth = useMonthStore((state) => state.activeMonth);
@@ -38,6 +47,7 @@ function Dashboard() {
     const [categoryView, setCategoryView] = useState<"paid" | "planned">("paid");
     const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
     const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+    const [isIncomeModalOpen, setIsIncomeModalOpen] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -93,7 +103,7 @@ function Dashboard() {
             <DynamicModal
                 isOpen={isExpenseModalOpen}
                 onClose={() => setIsExpenseModalOpen(false)}
-                title="Editar despesa"
+                title={editingExpense ? "Editar despesa" : "Adicionar despesa"}
             >
                 <ExpenseForm
                     initial={editingExpense}
@@ -101,11 +111,24 @@ function Dashboard() {
                     onSaved={() => setReloadKey((key) => key + 1)}
                 />
             </DynamicModal>
+            <DynamicModal
+                isOpen={isIncomeModalOpen}
+                onClose={() => setIsIncomeModalOpen(false)}
+                title="Adicionar receita"
+            >
+                <IncomeForm
+                    onClose={() => setIsIncomeModalOpen(false)}
+                    onSaved={() => setReloadKey((key) => key + 1)}
+                />
+            </DynamicModal>
             {summaryState === "loading" && (
                 <div className="dashboard-skeleton" aria-hidden="true">
-                    <div className="dashboard-skeleton-hero" />
-                    <div className="dashboard-skeleton-charts">
+                    <div className="dashboard-skeleton-top">
+                        <div className="dashboard-skeleton-hero" />
+                        <div className="dashboard-skeleton-hero" />
                         <div className="dashboard-skeleton-card" />
+                    </div>
+                    <div className="dashboard-skeleton-charts">
                         <div className="dashboard-skeleton-card" />
                     </div>
                     <ListSkeleton rows={4} />
@@ -120,12 +143,19 @@ function Dashboard() {
                 </div>
             )}
             {summaryState === "ready" && summary && (
-                <BalanceHero wallets={wallets} />
-            )}
-
-            {summaryState === "ready" && summary && (
-            <div className="dashboard-charts">
+            <div className={`dashboard-top${dueTransactions.length > 0 ? " has-dues" : ""}`}>
+                <div className="dashboard-main">
+                <div className="dashboard-lead">
+                <BalanceHero
+                    wallets={wallets}
+                    onAddExpense={() => {
+                        setEditingExpense(undefined);
+                        setIsExpenseModalOpen(true);
+                    }}
+                    onAddIncome={() => setIsIncomeModalOpen(true)}
+                />
                 <MonthSummary
+                    month={activeMonth}
                     received={summary.paidIncome}
                     paid={summary.paidExpenses}
                     confirmed={summary.confirmedBalance}
@@ -133,6 +163,93 @@ function Dashboard() {
                     plannedExpenses={summary.categoryEstimates.reduce((sum, item) => sum + item.cap, 0)}
                     projected={summary.projectedBalance}
                 />
+                </div>
+                <div className="dashboard-below">
+            {summary.categoryEstimates.length > 0 && (
+                <section className="dashboard-reserves">
+                    <div className="share-chart">
+                    <Link to="/categories" className="share-chart-title dashboard-section-link">Estimativas do mês</Link>
+                    {(() => {
+                        const capTotal = summary.categoryEstimates.reduce((sum, item) => sum + item.cap, 0);
+                        const spentTotal = summary.categoryEstimates.reduce((sum, item) => sum + item.spent, 0);
+                        const total = estimateView(spentTotal, capTotal);
+                        const arcRatio = total.barWidth / 100;
+                        const statusLabel = total.tone === "over"
+                            ? (total.overPercent ? `${total.overPercent}% acima do previsto` : "Acima do previsto")
+                            : total.tone === "limit"
+                                ? "No limite"
+                                : total.tone === "none"
+                                    ? "Sem previsão"
+                                    : `${total.usedPercent ?? 0}%`;
+                        return (
+                            <div className={`estimate-gauge is-${total.heat}`}>
+                                <div className="estimate-gauge-arc">
+                                <svg viewBox="0 0 240 118" className="estimate-gauge-svg" aria-hidden="true">
+                                    <path
+                                        className="estimate-gauge-track"
+                                        d="M 24 100 A 92 78 0 0 1 216 100"
+                                        pathLength={1}
+                                    />
+                                    {arcRatio > 0 && (
+                                    <path
+                                        className={`estimate-gauge-fill is-${total.heat}`}
+                                        d="M 24 100 A 92 78 0 0 1 216 100"
+                                        pathLength={1}
+                                        strokeDasharray={arcRatio >= 1 ? undefined : `${arcRatio} 1`}
+                                    />
+                                    )}
+                                </svg>
+                                <div className="estimate-gauge-center">
+                                    <span className={`estimate-gauge-percent is-${total.heat}`}>{statusLabel}</span>
+                                    <span className="estimate-gauge-spent">{formatCurrency(spentTotal)}</span>
+                                    <span className="estimate-gauge-cap">
+                                        {total.tone === "none"
+                                            ? "Sem estimativa neste mês"
+                                            : `${formatCurrency(capTotal)} em estimativas`}
+                                    </span>
+                                </div>
+                                </div>
+                                {total.tone === "over" && (
+                                    <p className="estimate-gauge-alert">
+                                        Excedente de {formatCurrency(total.surplus)}
+                                    </p>
+                                )}
+                                {total.tone === "none" && spentTotal > 0 && (
+                                    <p className="estimate-gauge-note">Gasto sem estimativa neste mês</p>
+                                )}
+                            </div>
+                        );
+                    })()}
+                    <div className="estimate-list">
+                        {[...summary.categoryEstimates]
+                            .sort((a, b) => {
+                                const rank = (item: typeof a) => (
+                                    item.cap > 0 ? item.spent / item.cap : item.spent > 0 ? Number.POSITIVE_INFINITY : 0
+                                );
+                                return rank(b) - rank(a);
+                            })
+                            .map((item) => {
+                                const view = estimateView(item.spent, item.cap);
+                                return (
+                                    <Link key={item.categoryId} to={`/expenses?categoria=${item.categoryId}`} className={`estimate-row is-${view.tone}`}>
+                                        <div className="estimate-row-top">
+                                            <span className="estimate-name">{item.name}</span>
+                                        </div>
+                                        <MonthMeter
+                                            label="Gasto"
+                                            actual={item.spent}
+                                            planned={item.cap}
+                                            variant="out"
+                                            badge={<EstimateStatus spent={item.spent} cap={item.cap} />}
+                                        />
+                                    </Link>
+                                );
+                            })}
+                    </div>
+                    </div>
+                </section>
+            )}
+                    <div className="dashboard-charts">
                 <ShareChart
                     key={categoryView}
                     title="Gastos por categoria"
@@ -150,13 +267,12 @@ function Dashboard() {
                     onOptionChange={(value) => setCategoryView(value === "paid" ? "paid" : "planned")}
                 />
             </div>
-            )}
-
-            {summaryState === "ready" && (dueTransactions.length > 0 || (summary && summary.categoryEstimates.length > 0)) && (
-            <div className="dashboard-lists">
+                </div>
+                </div>
                 {dueTransactions.length > 0 && (
                 <section className="dashboard-dues">
-                    <h2 className="dashboard-section-title">Vencimentos do mês</h2>
+                    <div className="dashboard-dues-card">
+                    <h2 className="share-chart-title">Vencimentos de {monthLabel(activeMonth)}</h2>
                     <div className="dashboard-list-scroll">
                         {dueRows.map((row) => row.type === "invoice" ? (
                             <InvoiceCycleItem
@@ -180,116 +296,8 @@ function Dashboard() {
                             />
                         ))}
                     </div>
+                    </div>
                 </section>
-                )}
-                {summary && summary.categoryEstimates.length > 0 && (
-                    <section className="dashboard-reserves">
-                        <Link to="/categories" className="dashboard-section-title dashboard-section-link">Estimativas do mês</Link>
-                        <div className="share-chart">
-                        {(() => {
-                            const capTotal = summary.categoryEstimates.reduce((sum, item) => sum + item.cap, 0);
-                            const spentTotal = summary.categoryEstimates.reduce((sum, item) => sum + item.spent, 0);
-                            const total = estimateView(spentTotal, capTotal);
-                            const arcRatio = total.barWidth / 100;
-                            const statusLabel = total.tone === "over"
-                                ? (total.overPercent ? `${total.overPercent}% acima do previsto` : "Acima do previsto")
-                                : total.tone === "limit"
-                                    ? "No limite"
-                                    : total.tone === "none"
-                                        ? "Sem previsão"
-                                        : `${total.usedPercent ?? 0}%`;
-                            return (
-                                <div className={`estimate-gauge is-${total.heat}`}>
-                                    <div className="estimate-gauge-arc">
-                                    <svg viewBox="0 0 240 118" className="estimate-gauge-svg" aria-hidden="true">
-                                        <path
-                                            className="estimate-gauge-track"
-                                            d="M 24 100 A 92 78 0 0 1 216 100"
-                                            pathLength={1}
-                                        />
-                                        {arcRatio > 0 && (
-                                        <path
-                                            className={`estimate-gauge-fill is-${total.heat}`}
-                                            d="M 24 100 A 92 78 0 0 1 216 100"
-                                            pathLength={1}
-                                            strokeDasharray={arcRatio >= 1 ? undefined : `${arcRatio} 1`}
-                                        />
-                                        )}
-                                    </svg>
-                                    <div className="estimate-gauge-center">
-                                        <span className={`estimate-gauge-percent is-${total.heat}`}>{statusLabel}</span>
-                                        <span className="estimate-gauge-spent">{formatCurrency(spentTotal)}</span>
-                                        <span className="estimate-gauge-cap">
-                                            {total.tone === "none"
-                                                ? "Sem estimativa neste mês"
-                                                : `${formatCurrency(capTotal)} em estimativas`}
-                                        </span>
-                                    </div>
-                                    </div>
-                                    {total.tone === "over" && (
-                                        <p className="estimate-gauge-alert">
-                                            Excedente de {formatCurrency(total.surplus)}
-                                        </p>
-                                    )}
-                                    {total.tone === "none" && spentTotal > 0 && (
-                                        <p className="estimate-gauge-note">Gasto sem estimativa neste mês</p>
-                                    )}
-                                </div>
-                            );
-                        })()}
-                        <div className="estimate-list">
-                            {[...summary.categoryEstimates]
-                                .sort((a, b) => {
-                                    const rank = (item: typeof a) => (
-                                        item.cap > 0 ? item.spent / item.cap : item.spent > 0 ? Number.POSITIVE_INFINITY : 0
-                                    );
-                                    return rank(b) - rank(a);
-                                })
-                                .map((item) => {
-                                    const view = estimateView(item.spent, item.cap);
-                                    return (
-                                        <Link key={item.categoryId} to={`/expenses?categoria=${item.categoryId}`} className={`estimate-row is-${view.tone}`}>
-                                            <div className="estimate-row-top">
-                                                <span className="estimate-name">{item.name}</span>
-                                                <span className={`estimate-meta is-${view.tone}`}>
-                                                    {view.tone === "none"
-                                                        ? formatCurrency(item.spent)
-                                                        : `${formatCurrency(item.spent)} de ${formatCurrency(item.cap)}`}
-                                                </span>
-                                            </div>
-                                            {view.tone === "over" && (
-                                                <div className="estimate-over-copy">
-                                                    <span className="estimate-badge">
-                                                        {view.overPercent ? `+${view.overPercent}% acima` : "Acima do previsto"}
-                                                    </span>
-                                                    <p className="estimate-overflow">
-                                                        {formatCurrency(view.surplus)} além do previsto
-                                                    </p>
-                                                </div>
-                                            )}
-                                            {view.tone === "limit" && (
-                                                <span className="estimate-badge is-limit">No limite</span>
-                                            )}
-                                            {view.tone === "none" && (
-                                                <p className="estimate-none-copy">Sem previsão</p>
-                                            )}
-                                            <div className="estimate-bar-line">
-                                                <div className="category-estimate-bar">
-                                                    <div
-                                                        className={`category-estimate-fill is-${view.heat}`}
-                                                        style={{ width: `${view.barWidth}%` }}
-                                                    />
-                                                </div>
-                                                {(view.tone === "ok" || view.tone === "limit") && (
-                                                    <span className={`estimate-percent is-${view.heat}`}>{view.usedPercent}%</span>
-                                                )}
-                                            </div>
-                                        </Link>
-                                    );
-                                })}
-                        </div>
-                        </div>
-                    </section>
                 )}
             </div>
             )}

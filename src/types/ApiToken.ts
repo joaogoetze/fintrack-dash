@@ -26,4 +26,3 @@ export const revokeApiTokenResponseSchema = z.object({
 
 export type ApiTokenListItem = z.infer<typeof apiTokenListItemSchema>;
 export type CreatedApiToken = z.infer<typeof createdApiTokenSchema>;
-export type CreateApiTokenRequest = z.infer<typeof createApiTokenRequestSchema>;

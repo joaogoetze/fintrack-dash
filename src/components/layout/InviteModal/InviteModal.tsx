@@ -1,4 +1,4 @@
-import { ChevronDown, PlusCircle, X, UserPlus, Trash2, Info } from "lucide-react";
+import { Info, PlusCircle, Trash2, UserPlus } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 
@@ -7,6 +7,8 @@ import type { WorkspaceMember } from "../../../types/Auth";
 import { authApi } from "../../../api/auth";
 import { useAuthStore } from "../../../stores/authStore";
 import ConfirmDialog from "../../ui/ConfirmDialog/ConfirmDialog";
+import DynamicModal from "../../ui/DynamicModal/DynamicModal";
+import SelectField from "../../ui/SelectField/SelectField";
 import { ApiTokensSection } from "./ApiTokensSection";
 
 import "./InviteModal.css";
@@ -88,8 +90,6 @@ export const InviteModal: React.FC<InviteModalProps> = ({
     setEmail("");
     loadMembers(wsId);
   };
-
-  if (!isOpen) return null;
 
   const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,25 +180,11 @@ export const InviteModal: React.FC<InviteModalProps> = ({
 
   return (
     <>
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div className="modal-title-wrapper">
-            {activeTab === "new_workspace" ? (
-              <PlusCircle size={20} className="modal-title-icon" />
-            ) : (
-              <Info size={20} className="modal-title-icon" />
-            )}
-            <h2>
-              {activeTab === "info" && "Informações do Workspace"}
-              {activeTab === "new_workspace" && "Criar Novo Espaço"}
-            </h2>
-          </div>
-          <button className="modal-close-btn" onClick={onClose} type="button">
-            <X size={18} />
-          </button>
-        </div>
-
+    <DynamicModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={activeTab === "new_workspace" ? "Criar Novo Espaço" : "Informações do Workspace"}
+    >
         <div className="modal-tabs">
           <button
             className={`tab-btn ${activeTab === "info" ? "active" : ""}`}
@@ -217,43 +203,38 @@ export const InviteModal: React.FC<InviteModalProps> = ({
         </div>
 
         {activeTab === "info" ? (
-          <div className="modal-form">
-            <div className="form-group">
-              <label>Espaço:</label>
-              <div className="modal-select-wrapper">
-                <select
-                  value={selectedWsId}
-                  onChange={(e) => handleSelectWorkspace(Number(e.target.value))}
-                  className="modal-select"
-                >
-                  {workspaces.map((ws) => (
-                    <option key={ws.id} value={ws.id}>
-                      {ws.name}
-                    </option>
-                  ))}
-                </select>
-                <span className="modal-select-chevron">
-                  <ChevronDown size={16} />
-                </span>
-              </div>
+          <div className="form invite-modal-body">
+            <div className="form-field">
+              <label htmlFor="manage-workspace">Espaço:</label>
+              <SelectField
+                id="manage-workspace"
+                value={selectedWsId}
+                onChange={(e) => handleSelectWorkspace(Number(e.target.value))}
+              >
+                {workspaces.map((ws) => (
+                  <option key={ws.id} value={ws.id}>
+                    {ws.name}
+                  </option>
+                ))}
+              </SelectField>
             </div>
 
             <form onSubmit={handleRenameWorkspace} className="rename-row">
-              <div className="form-group">
-                <label className="required">Nome do espaço:</label>
+              <div className="form-field">
+                <label htmlFor="rename-workspace" className="required">Nome do espaço:</label>
                 <input
+                  id="rename-workspace"
                   type="text"
                   value={renameWsName}
                   onChange={(e) => setRenameWsName(e.target.value)}
                   required
                   disabled={!canRename}
-                  className="modal-input"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isSubmitting || !canRename || !renameWsName.trim()}
-                className="btn-primary rename-save-btn"
+                className="btn-save rename-save-btn"
               >
                 {isSubmitting ? "Salvando..." : "Salvar"}
               </button>
@@ -286,10 +267,9 @@ export const InviteModal: React.FC<InviteModalProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="modal-input"
                     autoFocus
                   />
-                  <button type="submit" disabled={isSubmitting} className="btn-primary">
+                  <button type="submit" disabled={isSubmitting} className="btn-save">
                     {isSubmitting ? "Enviando..." : "Convidar"}
                   </button>
                 </form>
@@ -320,38 +300,37 @@ export const InviteModal: React.FC<InviteModalProps> = ({
 
             <ApiTokensSection workspaceId={selectedWsId} />
 
-            <div className="modal-footer">
-              <button type="button" onClick={onClose} className="btn-secondary">
+            <div className="form-actions">
+              <button type="button" onClick={onClose} className="btn-cancel">
                 Fechar
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleCreateWorkspace} className="modal-form">
-            <div className="form-group">
-              <label className="required">Nome do Espaço:</label>
+          <form onSubmit={handleCreateWorkspace} className="form invite-modal-body">
+            <div className="form-field">
+              <label htmlFor="new-workspace-name" className="required">Nome do Espaço:</label>
               <input
+                id="new-workspace-name"
                 type="text"
                 placeholder="Ex: Finanças do Casal"
                 value={newWsName}
                 onChange={(e) => setNewWsName(e.target.value)}
                 required
-                className="modal-input"
               />
             </div>
 
-            <div className="modal-footer">
-              <button type="button" onClick={onClose} className="btn-secondary">
+            <div className="form-actions">
+              <button type="button" onClick={onClose} className="btn-cancel">
                 Cancelar
               </button>
-              <button type="submit" disabled={isSubmitting} className="btn-primary">
+              <button type="submit" disabled={isSubmitting} className="btn-save">
                 {isSubmitting ? "Criando..." : "Criar Espaço"}
               </button>
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </DynamicModal>
 
     <ConfirmDialog
       isOpen={!!memberToRemove}
